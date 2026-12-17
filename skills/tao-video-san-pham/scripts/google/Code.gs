@@ -47,7 +47,7 @@ const LENH = {
   doc: (ss, b) => {
     const s = tab_(ss), n = s.getLastRow() - b.hr + 1;
     if (n < 1) return [];
-    const r = s.getRange(b.hr, 1, n, b.cot), v = r.getValues(), rich = s.getRange(b.hr, b.cot_link, n, 1).getRichTextValues(), tz = ss.getSpreadsheetTimeZone();
+    const r = s.getRange(b.hr, 1, n, Math.min(b.cot, s.getMaxColumns())), v = r.getValues(), rich = s.getRange(b.hr, b.cot_link, n, 1).getRichTextValues(), tz = ss.getSpreadsheetTimeZone();
     return v.map((row, i) => row.map((c, j) => {
       if (c instanceof Date) return Utilities.formatDate(c, tz, 'dd/MM/yyyy HH:mm');
       if (c !== null && typeof c === 'object') return '';            // ảnh trong ô

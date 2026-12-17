@@ -1,4 +1,4 @@
-# Đường Telegram: Google Sheet + bot Telegram (dành cho Claude)
+# Cài đặt và vận hành (dành cho Claude)
 
 ## Cách chạy
 ```
@@ -6,7 +6,7 @@ Shopee ──(Claude đọc qua trình duyệt, 08:20 và 13:20)──► tab "N
       ──(bot trong file tự kiểm, tính, ghi)──► các tab số liệu + đơn hoàn ──► Telegram
 Người dùng hỏi Telegram ──► bot đọc các tab và trả lời (0 token Claude, máy tắt vẫn trả lời)
 ```
-- Bot là mã Apps Script nằm trong chính file (`scripts/google-telegram/Bot.gs`). Không cần Cloudflare, không cần thư mục trên máy, không cần mở mạng cho Claude, Claude không bao giờ thấy mã bot.
+- Bot là mã Apps Script nằm trong chính file (`scripts/Bot.gs`). Không cần Cloudflare, không cần thư mục trên máy, không cần mở mạng cho Claude, Claude không bao giờ thấy mã bot.
 - Claude chỉ chép chuỗi đọc được. Sai shop, sai ngày, chép thiếu một ký tự → bot từ chối, không ghi.
 - Bot xem tin mỗi phút: câu đầu chờ tối đa khoảng 1 phút, câu tiếp theo gần như ngay. Đêm (23:00–06:00) 5 phút một lần.
 
@@ -28,9 +28,9 @@ Người dùng hỏi Telegram ──► bot đọc các tab và trả lời (0 t
 
 **Bước 5 – chạy thật**
 1. Người dùng bấm link quản lý (B8) → START → bot chào "Bạn là quản lý".
-2. `python3 scripts/google-telegram/tao_tac_vu.py --shop … --user … --sheet … --browser …` in ra nội dung tác vụ. Làm theo chính nội dung đó một lần ngay trong cuộc trò chuyện: Phần 1 chỉ ngày hôm qua, rồi Phần 2. B7 và B4 báo OK. Cho người dùng đối chiếu doanh số hôm qua và 3 đơn hoàn với Shopee.
+2. `python3 scripts/tao_tac_vu.py --shop … --user … --sheet … --browser …` in ra nội dung tác vụ. Làm theo chính nội dung đó một lần ngay trong cuộc trò chuyện: Phần 1 chỉ ngày hôm qua, rồi Phần 2. B7 và B4 báo OK. Cho người dùng đối chiếu doanh số hôm qua và 3 đơn hoàn với Shopee.
 3. Menu **Gửi thử cho quản lý** → người dùng xác nhận nhận được. Nhờ hỏi bot 3 câu: một câu bán hàng, một câu quảng cáo, "đơn hoàn".
-4. `list_triggers` rồi `create_trigger`: tên "<máy> – <Shop>: đọc số và đơn hoàn Shopee", `CRON_TZ=Asia/Saigon 20 8,13 * * *`, `requires_local_device: true`, không cần `folders`, `notifications {push:true}`, prompt = nội dung ở mục 2 nguyên văn. Giờ sáng phải sau giờ mở máy ≥ 10 phút và trước giờ gửi báo cáo ≥ 30 phút. Hỏi người dùng đồng ý trước khi tạo; báo chế độ duyệt tự động của tác vụ.
+4. `list_triggers`, hỏi trong nhóm đã có ai đặt lịch cho file này chưa, rồi `create_trigger`: tên "<máy> – <Shop>: đọc số và đơn hoàn Shopee", `CRON_TZ=Asia/Saigon 20 8,13 * * *`, `requires_local_device: true`, không cần `folders`, `notifications {push:true}`, prompt = nội dung ở mục 2 nguyên văn. Giờ sáng phải sau giờ mở máy ≥ 10 phút và trước giờ gửi báo cáo ≥ 30 phút. Hỏi người dùng đồng ý trước khi tạo; báo chế độ duyệt tự động của tác vụ.
 5. `fire_trigger` một lần, B4/B7 có giờ mới = đạt.
 
 ## Bot gửi gì
@@ -53,7 +53,7 @@ Người dùng hỏi Telegram ──► bot đọc các tab và trả lời (0 t
 | Bot không trả lời | Chờ 1–2 phút. Xem B10. Vẫn không → Bật bot lại (không mất người dùng). Trong nhóm phải gõ @tên_bot |
 | Một bot cài ở hai file | Hai file giành tin của nhau. Mỗi file một bot riêng |
 | B7/B4 "SAI SHOP hoặc sai chuỗi" | B3 khác tên ở góc Kênh Người bán, hoặc trình duyệt đang mở shop khác |
-| B7 "không đúng ngày" / "không đọc được số" | Trang chưa tải xong: đọc lại. Lặp lại nhiều ngày: Shopee đổi giao diện → `shopee-read.md`, sửa JS trong tác vụ |
+| B7 "không đúng ngày" / "không đọc được số" | Trang chưa tải xong: đọc lại. Lặp lại nhiều ngày: Shopee đổi giao diện → `shopee-doc-so.md`, sửa JS trong tác vụ |
 | Chuỗi nằm yên trong tab NHẬP quá 4 phút | Bot đang tắt hoặc hết hạn mức chạy trong ngày của Google: Bật bot lại; nếu chuỗi vẫn nằm yên thì chờ sang hôm sau |
 | Google báo mail "Summary of failures" | Đọc nội dung lỗi; thường là Telegram/Google gián đoạn vài phút, lượt sau tự chạy lại |
 | Mất quyền quản lý (đổi người) | Menu **Tạo lại link quản lý** |
@@ -64,4 +64,4 @@ Người dùng hỏi Telegram ──► bot đọc các tab và trả lời (0 t
 - **Chưa chạy thật:** tác vụ hẹn giờ bản này và chạy liên tục nhiều ngày. Lần cài đầu phải đi hết Bước 5 và theo dõi 3 ngày.
 
 FILE MẪU: https://docs.google.com/spreadsheets/d/1aeotl32bRk8vRPJ15kAf09C9vDZPr437sqEb-TpVzKY/copy
-(Link mở bị từ chối hoặc file mẫu đã xoá → dùng cách dán Bot.gs ở trên. `scripts/google-telegram/Bot.gs` là bản gốc: sửa Bot.gs thì phải cập nhật lại file mẫu.)
+(Link mở bị từ chối hoặc file mẫu đã xoá → dùng cách dán Bot.gs ở trên. `scripts/Bot.gs` là bản gốc: sửa Bot.gs thì phải cập nhật lại file mẫu.)

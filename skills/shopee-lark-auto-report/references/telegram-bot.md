@@ -1,6 +1,6 @@
 # Telegram: báo cáo hằng ngày + hỏi đáp cho khách (ngoài tổ chức)
 
-> Tài liệu này là bot Telegram **phụ** cho khách ngoài tổ chức, đi kèm Đường Lark. Shop không có quyền quản trị Lark thì dùng `google-telegram.md`.
+> Tài liệu này là bot Telegram **phụ** cho khách ngoài tổ chức, đi kèm hệ thống Lark. Shop không có quyền quản trị Lark thì dùng skill `shopee-telegram-auto-report`.
 
 Dùng chung Worker Cloudflare với bot hỏi đáp Lark (`references/lark-qa-bot.md` – làm phần Cloudflare ở đó trước). Đường `/tg` nhận tin Telegram; phần hiểu câu hỏi + tính số dùng chung → số trên Lark và Telegram luôn giống nhau, **0 token Claude/câu**. Telegram KHÔNG hỏi được đơn hoàn (có tên khách hàng). Telegram cho bot vào mọi nhóm (kể cả có người ngoài) → hợp để phục vụ khách.
 

@@ -1,5 +1,24 @@
 # Lịch sử phiên bản
 
+## v1.1.0 (17/12/2026)
+
+**Ảnh, video, đăng video: làm online trên Google Sheet**
+- Không cần thư mục hay script trên máy. Cài đặt shop nằm ở tab **CÀI ĐẶT ẢNH & VIDEO**, kết quả nằm ở thư mục Google Drive chung.
+- Nhiều tài khoản Claude cùng làm một shop: thêm cột **Người đang làm**, giữ việc có xác nhận, nhận tiếp việc dở của người khác khi được đồng ý.
+- Vẫn cần bấm cho phép Claude **đọc** thư mục Tải về của máy đang dùng, để lấy ảnh/video vừa tải từ Google Flow.
+- Lark Sheet chạy như cũ, vẫn cần thư mục trên máy.
+
+**Báo cáo: tách làm hai skill**
+- `shopee-lark-auto-report`: chỉ còn bản Lark, cách chạy không đổi.
+- `shopee-telegram-auto-report` (mới): Google Sheet + bot Telegram, không cài script lên máy.
+
+**Đã kiểm chứng:** chạy thật trên file Google Sheet và thư mục Drive thử (tạo tab cài đặt, nâng cấp bảng cũ, giữ việc, tải ảnh/video lên và lấy về); giả lập 39 tình huống, gồm hai tài khoản tranh một việc. **Chưa chạy thật:** hai tài khoản Claude khác nhau cùng lúc, lịch tự chạy bản online.
+
+**Shop đang dùng cần làm**
+- Bảng ảnh/video trên Google Sheet từ bản cũ: cài bản mới rồi nhắn Claude "nâng cấp bảng ảnh video" kèm link file. Dữ liệu cũ giữ nguyên.
+- Bảng trên Lark, báo cáo Lark: không phải làm gì, đang chạy thế nào cứ để vậy.
+- Đang dùng bản Telegram: cài thêm `shopee-telegram-auto-report`. Bot và lịch đang chạy không bị ảnh hưởng.
+
 ## v1.0.0 (17/12/2026)
 
 Bản đầu tiên đưa lên kho.

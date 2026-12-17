@@ -1,32 +1,23 @@
 ---
 name: "shopee-lark-auto-report"
-description: Thiết lập và vận hành báo cáo Shopee tự động cho một gian hàng. Khi cài, hỏi shop có quyền quản trị Lark không để chọn bot Lark (Lark Sheet) hoặc bot Telegram (Google Sheet). Cả hai đều có báo cáo chỉ số ngày, theo dõi đơn hoàn và nhắc đơn sắp hết hạn, hỏi đáp chỉ số và đơn hoàn. Claude đọc số trên Kênh Người bán qua Claude in Chrome. Dùng khi nói "cài báo cáo tự động", "setup báo cáo Shopee", "bot Telegram", "bot Lark", "theo dõi đơn hoàn", "cập nhật số hôm qua", hoặc khi bàn giao cho brand, thêm shop, kiểm thử, sửa hệ thống này.
+description: Báo cáo Shopee tự động bằng Lark Sheet và bot Lark cho một gian hàng, chạy script trên máy của shop. Có báo cáo chỉ số ngày/tuần/tháng dạng ảnh, theo dõi đơn hoàn và nhắc đơn sắp hết hạn, hỏi đáp chỉ số và đơn hoàn. Cần quyền quản trị Lark. Claude đọc số trên Kênh Người bán qua Claude in Chrome. Dùng khi nói "cài báo cáo Lark", "setup báo cáo Shopee", "bot Lark", "theo dõi đơn hoàn", "cập nhật số hôm qua" với shop dùng Lark, hoặc khi bàn giao, thêm shop, kiểm thử, sửa hệ thống này. Shop dùng Google Sheet, Telegram thì dùng shopee-telegram-auto-report.
 ---
 
-# Báo cáo vận hành Shopee tự động (bot Lark hoặc bot Telegram)
+# Báo cáo vận hành Shopee tự động trên Lark
 
 Mục tiêu bàn giao: brand chỉ cần cài app Claude, thêm skill này và nói "setup báo cáo tự động cho shop …". Claude tự làm phần tự động được, hướng dẫn từng bước phần cần người dùng duyệt quyền.
 
-## Bước 0 – Chọn đường (luôn làm trước)
+## Bước 0 – Kiểm điều kiện (luôn làm trước)
 Đọc `references/bat-dau-nhanh.md` và nói chuyện theo đúng cách ở đó. Câu hỏi đầu tiên: **shop có làm việc trên Lark và có quyền quản trị Lark không?**
-- **Có cả hai → Đường Lark**: làm tiếp từ mục "Hệ thống gồm 4 phần" dưới đây.
-- **Không, hoặc không chắc → Đường Telegram + Google Sheet**: chỉ làm theo `references/google-telegram.md`, **bỏ qua** các Bước 1–6 bên dưới (không cần lark.txt, Cloudflare, thư mục trên máy).
-- Đang chạy sẵn một đường → không hỏi lại, làm đúng việc người dùng nhờ.
+- **Có cả hai** → làm tiếp.
+- **Không, hoặc không chắc** → dừng, giới thiệu skill `shopee-telegram-auto-report` (Google Sheet + bot Telegram, 5 bước, không cần quản trị, không chạy script trên máy). Người dùng chưa có skill đó → gửi link https://github.com/EcomAcademy-hash/shopee-skills.
+- Đang chạy sẵn → không hỏi lại, làm đúng việc người dùng nhờ.
 
-Cả hai đường đều phải đủ: (1) báo cáo chỉ số ngày, (2) theo dõi đơn hoàn, (3) hỏi đáp chỉ số và đơn hoàn. Thiếu một trong ba thì chưa được bàn giao.
+Phải đủ ba việc mới được bàn giao: (1) báo cáo chỉ số ngày, (2) theo dõi đơn hoàn, (3) hỏi đáp chỉ số và đơn hoàn.
 
-| | Đường Lark | Đường Telegram |
-|---|---|---|
-| Số liệu | Lark Sheet | Google Sheet |
-| Bot chạy ở | Cloudflare | Ngay trong file Google Sheet |
-| Người dùng làm | 8 việc, cần quản trị Lark | 5 bước, không cần quản trị |
-| Báo cáo tuần/tháng dạng ảnh | Có | Chưa (hỏi bot "tuần này so với tuần trước") |
-| Hỏi đáp | Trả lời ngay, có AI hiểu câu lạ | Câu đầu chờ tới 1 phút, theo câu mẫu |
+Hệ thống này chạy trên **một máy cố định** của shop (thư mục bot, khoá Lark, trình duyệt). Không cài song song ở hai máy hoặc hai tài khoản Claude cho cùng một shop.
 
-## Nguyên tắc chung cho cả hai đường
-Mục "Nguyên tắc xuyên suốt" bên dưới áp dụng cho cả hai.
-
-## Đường Lark: hệ thống gồm 4 phần
+## Hệ thống gồm 4 phần
 | Phần | Làm gì | Ai chạy | Bắt buộc? |
 |---|---|---|---|
 | A. Cập nhật số (vd 08:20) | Đọc Shopee các ngày còn thiếu → ghi tab dữ liệu thô (`shop_daily.py`) | Tác vụ hẹn giờ Claude | Có |
@@ -38,10 +29,7 @@ Thứ Hai có ảnh báo cáo tuần, ngày 1 có ảnh tháng (phần A gửi n
 Làm lần lượt A → B → D → C. Mỗi phần chạy ổn mới sang phần sau.
 
 ## Tài liệu đi kèm (đọc khi tới bước tương ứng)
-- `references/bat-dau-nhanh.md` – **đọc đầu tiên**: câu hỏi chọn đường, cách nói với người không rành kỹ thuật
-- `references/google-telegram.md` – toàn bộ Đường Telegram
-
-Các tài liệu dưới đây dành cho Đường Lark (riêng `don-hoan.md` phần ý nghĩa nhóm, `shopee-read.md` dùng chung):
+- `references/bat-dau-nhanh.md` – **đọc đầu tiên**: câu hỏi đầu tiên, cách nói với người không rành kỹ thuật
 - `references/setup-checklist.md` – bảng thành phần, phần nào Claude tự làm được
 - `references/browser-edge-setup.md` – Edge riêng cho shop + Claude in Chrome, khoá đúng trình duyệt
 - `references/lark-setup.md` – app/bot/quyền/webhook Lark, lấy open_id, bảng lỗi
@@ -55,20 +43,20 @@ Các tài liệu dưới đây dành cho Đường Lark (riêng `don-hoan.md` ph
 - `references/nang-cap-tu-ban-cu.md` – shop đã cài bản skill trước
 - `references/migrate-to-main-file.md`, `references/token-usage.md`
 
-Script: `scripts/` gồm `shop_daily.py`, `lark_report.py`, `don_hoan.py`, `don_hoan_read.js`, `don_hoan_hist.js`, `config.example.json`, `lark.example.txt`, `cloudflare.example.txt`, thư mục `gui-bao-cao/`, `lark-qa-bot/` và `google-telegram/` (`Bot.gs`, `tac-vu-mau.txt`, `tao_tac_vu.py`). Thiếu file nào → dừng, báo người dùng skill chưa đủ file, không tự viết lại.
+Script: `scripts/` gồm `shop_daily.py`, `lark_report.py`, `don_hoan.py`, `don_hoan_read.js`, `don_hoan_hist.js`, `config.example.json`, `lark.example.txt`, `cloudflare.example.txt`, thư mục `gui-bao-cao/` và `lark-qa-bot/`. Thiếu file nào → dừng, báo người dùng skill chưa đủ file, không tự viết lại.
 
 ## Nguyên tắc xuyên suốt
 - Tiếng Việt, ngắn, từng bước một; người dùng có thể không rành kỹ thuật.
-- **Bí mật** (App Secret, webhook, mã ký, mã bot, mật khẩu Shopee) người dùng tự điền vào `lark.txt`/`cloudflare.txt`, tự dán vào ô của menu Bật bot, hoặc tự gõ trên trang. Không xin dán vào chat, không in ra.
+- **Bí mật** (App Secret, webhook, mã ký, mã bot, mật khẩu Shopee) người dùng tự điền vào `lark.txt`/`cloudflare.txt` hoặc tự gõ trên trang. Không xin dán vào chat, không in ra.
 - Không tự nhập mật khẩu/OTP, không tự tạo app/tài khoản, không bấm duyệt quyền thay người dùng.
 - **Đúng shop mới ghi:** `shop_user` trong config là bắt buộc. Chuỗi đọc về không có dấu `TK:<shop_user>|` thì không ghi. Luôn chọn trình duyệt theo `browser_device_id`, không dùng trình duyệt khác thay thế.
 - **Shopee chỉ đọc:** không bấm nút nào làm thay đổi đơn, quảng cáo hay cài đặt shop.
 - Không bao giờ tự sửa số cho "khớp": không hợp lệ thì để trống và báo người dùng.
 - Gửi thử vào nhóm nội bộ trước; nhóm thật chỉ khi người dùng đồng ý rõ ràng.
-- Bảng đơn hoàn có tên khách hàng → để ở file riêng, không chia sẻ công khai. Bot Telegram gắn Cloudflare (gửi khách ngoài) không hỏi được đơn hoàn; bot của Đường Telegram hỏi được vì chỉ người đã duyệt dùng và tên khách đã che.
+- Bảng đơn hoàn có tên khách hàng → để ở file riêng, không chia sẻ công khai. Bot Telegram gắn Cloudflare (gửi khách ngoài) không hỏi được đơn hoàn.
 - Mỗi lần bàn giao cho một đơn vị: dùng app Lark, Cloudflare, bot và thư mục **của chính đơn vị đó**. Không dùng chung khoá hay file của shop khác.
 
-## Bước 1 (Đường Lark) – Thu thập thông tin
+## Bước 1 – Thu thập thông tin
 Hỏi gọn (AskUserQuestion), bỏ qua những gì đã biết:
 1. Tên shop; **tên đăng nhập shop** (hiện góc trên Seller Centre); máy chạy (Windows/Mac), giờ máy bật.
 2. Ai nhận báo cáo:
@@ -81,13 +69,13 @@ Hỏi gọn (AskUserQuestion), bỏ qua những gì đã biết:
 
 Từ link: `wiki_token` = phần sau `/wiki/` trước `?`; `sheet_id` = giá trị `sheet=`. Link `/sheets/<token>` → `spreadsheet_token`.
 
-## Bước 2 (Đường Lark) – Bảng thành phần + xin đồng ý
+## Bước 2 – Bảng thành phần + xin đồng ý
 1. Kiểm tra im lặng: `get_device_info`/`device_list_dir`, domain Lark gọi được chưa, `list_triggers`, ToolSearch `mcp__claude-in-chrome__`.
 2. Gửi bảng rút gọn từ `setup-checklist.md`: thành phần · đã có/chưa · ai làm.
 3. Hỏi một lần phần Claude được tự làm: tạo thư mục + script + config; ghi tiêu đề nếu tab trống; tạo tác vụ; gửi thử nhóm nội bộ.
 4. Phần thủ công: hướng dẫn **từng việc một**, kiểm tra ngay sau mỗi việc.
 
-## Bước 3 (Đường Lark) – Cài đặt
+## Bước 3 – Cài đặt
 1. `device_request_folder_access` thư mục bot.
 2. Tạo `config.json` từ `config.example.json`. `first_date` = ngày của hàng `first_row`; tab mới thì đặt là **ngày 1 của tháng trước** (cần có ngày trước đó để so sánh). Shop không dùng kênh/phần nào thì để trống đúng như file mẫu.
 3. Đưa các script lên thư mục bot bằng `device_commit_files` (giữ nguyên thư mục con `gui-bao-cao`). Người dùng tự sao `lark.example.txt` → `lark.txt` và điền.
@@ -115,7 +103,7 @@ Từ link: `wiki_token` = phần sau `/wiki/` trước `?`; `sheet_id` = giá tr
 8. Bot: hỏi 1 câu bán hàng, 1 câu quảng cáo, 1 câu đơn hoàn, đối chiếu với sheet.
 9. Tác vụ chạy độc lập: `fire_trigger` theo mục "Chạy thử". **Không nhận được thông báo = chưa đạt** (SUCCEEDED trong `list_triggers` không đủ).
 
-## Bước 7 – Bàn giao (cả hai đường)
+## Bước 7 – Bàn giao
 Đưa người dùng: lịch chạy, nơi gửi, máy + Edge phải mở khung giờ nào, ai xử lý khi Shopee đòi đăng nhập, cách đọc thông báo (`operations.md` mục 1) và tờ `huong-dan-nguoi-dung.md` đã điền tên shop/tên bot. Hẹn kiểm tra lại sau 3 ngày chạy.
 
 ## Lệnh (tóm tắt)
@@ -133,6 +121,5 @@ Từ link: `wiki_token` = phần sau `/wiki/` trước `?`; `sheet_id` = giá tr
 ## Mức độ đã kiểm chứng (16/12/2026)
 - **Đã chạy thật hằng ngày ở shop đầu tiên:** đọc Shopee + ghi sheet, ảnh ngày/tuần/tháng, gửi nhóm Lark/webhook/Telegram, bot hỏi đáp, đọc đơn hoàn 2 lần/ngày.
 - **Đã thử giả lập với bản tổng quát này:** gửi báo cáo 25/25 tình huống (mất mạng, gửi dở, thiếu số, đổi giờ…); tạo bảng đơn hoàn → ghi → nhắn nhóm; bot trả lời đơn hoàn. Kết quả trùng khớp bản đang chạy thật trên cùng dữ liệu.
-- **Đường Telegram + Google Sheet:** đã chạy thật ở 1 shop (tạo bản sao, bật bot, đọc số, đơn hoàn, hỏi đáp); tác vụ hẹn giờ chưa chạy thật. Xem cuối `google-telegram.md`.
 - **17/12/2026, sửa bot Lark:** tỷ lệ chuyển đổi khi hỏi nhiều ngày nay tính đơn / lượt nhấp như Shopee (trước đó chia cho lượt truy cập nên cao hơn thật). Shop đã cài bot trước ngày này phải deploy lại `lark-qa-bot`.
 - **Chưa chạy thật, phải kiểm kỹ ở lần setup đầu:** `don_hoan.py init` trên Lark thật; `lich.ps1` và các file `.bat` bản tổng quát trên Windows; phần B bằng Task Scheduler chưa có lần gửi tự động nào được xác nhận.

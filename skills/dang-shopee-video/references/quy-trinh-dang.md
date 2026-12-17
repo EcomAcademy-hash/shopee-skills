@@ -1,6 +1,7 @@
 # Quy trình đăng (dùng cho cả làm tay và tác vụ tự động)
 
-**Bảng là Google Sheet:** mỗi lệnh `viec.py` dưới đây đều theo trình tự đọc bảng → chạy → ghi trong `google-bang-duyet.md`. Bỏ `--preview`, `--dinh-kem`; thêm `--link` nếu có link Drive.
+**Bảng là Google Sheet:** đọc `lam-viec-online.md`, chạy `viec.py mo` trước. Mỗi lệnh `viec.py` theo trình tự đọc bảng → chạy → kiểm → ghi; sau `start` phải `giu` thành công. Bỏ `--preview`, `--dinh-kem`.
+**Bảng là Lark Sheet:** chạy với `config.json`, `lark.txt` lấy từ thư mục trên máy.
 
 ## Đường đi trên Kênh Người bán (đã xem trên shop thật ngày 17/12/2026)
 - Menu trái → Kênh Marketing → **Live & Video** → thẻ **Video**: `banhang.shopee.vn/creator-center/insight/video`
@@ -12,11 +13,11 @@
 ## Các bước
 1. **Quét:** `python3 viec.py todo --loai dang`.
    - `dang_do`: lần trước dừng giữa chừng → mở Quản lý video tìm theo caption. Có rồi → `done` với link/ghi chú; chắc chắn chưa có → `fail`. Không đăng lại khi chưa chắc.
-   - Đếm video đã đăng hôm nay; đủ `toi_da_dang_moi_ngay` thì để lại hôm sau.
+   - `da_dang_hom_nay` là số video cả nhóm đã đăng trong ngày; đủ `toi_da_dang_moi_ngay` thì để lại hôm sau.
 2. **Chế độ:** `dang_tu_dong` = false mà đang là tác vụ tự động (không có người) → không đăng; thông báo "Có <n> video chờ đăng: <mã>. Mở chat nói: đăng video". Rồi sang bước 8.
-3. **Kiểm file:** `device_stage_files` bản nhẹ `v<n>-dang.mp4` cạnh `file_nguon`, chép vào thư mục làm việc. `xu_ly.py kiem` phải đạt. Chưa có bản nhẹ → `xu_ly.py nen`.
-4. **Kiểm shop:** `select_browser(browser_device_id)`, mở trang tải lên, đọc tên góc trên phải = `shop_user`. Sai, hoặc bị đòi đăng nhập/xác minh → dừng, báo người dùng.
-5. **Giữ việc:** `viec.py start <mã>`. Mã thoát 2 → bỏ qua.
+3. **Kiểm file:** Google → `download_file_content` từ `link_nhe` (không có thì `link_nguon`). Lark → `device_stage_files` bản nhẹ `v<n>-dang.mp4` cạnh `file_nguon`. Chép vào thư mục làm việc. `xu_ly.py kiem` phải đạt. Chưa có bản nhẹ → `xu_ly.py nen`.
+4. **Kiểm shop:** chọn trình duyệt (Google: `lam-viec-online.md` mục 6; Lark: `browser_device_id`), mở trang tải lên, đọc tên góc trên phải = `shop_user`. Sai, hoặc bị đòi đăng nhập/xác minh → dừng, báo người dùng.
+5. **Giữ việc:** `viec.py start <mã>` → (Google) `viec.py giu <mã>`. Mã thoát 2 → bỏ qua. `giu` chưa đạt thì **không đăng**.
 6. **Điền:**
    - `find`/`read_page` lấy ô chọn file → `file_upload` (tối đa 3,8 MB mỗi lần). Không bấm "Chọn Video" vì sẽ mở hộp thoại Windows mà Claude không thao tác được. Không tải được → nhờ người dùng kéo thả file, nói rõ đường dẫn.
    - Caption = `yeu_cau`, giữ nguyên chữ người duyệt.

@@ -1,6 +1,6 @@
 # Bộ skill Claude vận hành shop Shopee
 
-4 skill giúp Claude làm thay các việc lặp lại hằng ngày của shop. Chọn skill nào cần thì cài skill đó.
+5 skill giúp Claude làm thay các việc lặp lại hằng ngày của shop. Chọn skill nào cần thì cài skill đó.
 
 ## Cài đặt
 
@@ -18,23 +18,34 @@
 
 | Shop cần | Skill | Câu bắt đầu | File |
 |---|---|---|---|
-| Nhận báo cáo doanh số, quảng cáo mỗi ngày; nhắc đơn hoàn sắp hết hạn; hỏi số liệu qua bot Lark hoặc Telegram | **Báo cáo tự động** `shopee-lark-auto-report` | "Cài báo cáo tự động cho shop" | [Tải về](https://github.com/EcomAcademy-hash/shopee-skills/raw/main/tai-ve/shopee-lark-auto-report.zip) |
+| Báo cáo doanh số, quảng cáo, đơn hoàn mỗi ngày qua **Telegram**, số liệu ở Google Sheet | **Báo cáo Telegram** `shopee-telegram-auto-report` | "Cài báo cáo tự động, shop dùng Google Sheet" | [Tải về](https://github.com/EcomAcademy-hash/shopee-skills/raw/main/tai-ve/shopee-telegram-auto-report.zip) |
+| Báo cáo như trên nhưng trong **Lark**, có ảnh tuần/tháng | **Báo cáo Lark** `shopee-lark-auto-report` | "Cài báo cáo Lark cho shop" | [Tải về](https://github.com/EcomAcademy-hash/shopee-skills/raw/main/tai-ve/shopee-lark-auto-report.zip) |
 | Làm ảnh sản phẩm từ một link ảnh, duyệt trên bảng | **Tạo ảnh** `tao-anh-san-pham` | "Cài skill tạo ảnh" | [Tải về](https://github.com/EcomAcademy-hash/shopee-skills/raw/main/tai-ve/tao-anh-san-pham.zip) |
 | Biến ảnh sản phẩm thành video dọc, duyệt kịch bản trước khi làm | **Tạo video** `tao-video-san-pham` | "Cài skill tạo video" | [Tải về](https://github.com/EcomAcademy-hash/shopee-skills/raw/main/tai-ve/tao-video-san-pham.zip) |
 | Đăng video đã duyệt lên Shopee Video, gắn sản phẩm, xem lại lượt xem | **Đăng video** `dang-shopee-video` | "Cài skill đăng video" | [Tải về](https://github.com/EcomAcademy-hash/shopee-skills/raw/main/tai-ve/dang-shopee-video.zip) |
 
-Ba skill ảnh, video, đăng video dùng chung một bảng duyệt và nối tiếp nhau, nhưng cài riêng từng cái vẫn được.
+**Báo cáo:** chọn một trong hai. Không có quyền quản trị Lark thì chọn bản Telegram.
+**Ảnh, video, đăng video:** dùng chung một bảng duyệt và nối tiếp nhau, nhưng cài riêng từng cái vẫn được.
 
 ## Cần chuẩn bị
 
-| | Báo cáo | Ảnh | Video | Đăng video |
-|---|:-:|:-:|:-:|:-:|
-| App Claude trên máy tính, bật trong giờ chạy | ✅ | ✅ | ✅ | ✅ |
-| Chrome hoặc Edge có tiện ích Claude | ✅ | ✅ | ✅ | ✅ |
-| Một file Google Sheet hoặc Lark Sheet | ✅ | ✅ | ✅ | ✅ |
-| Đăng nhập Kênh Người bán Shopee | ✅ | | | ✅ |
-| Tài khoản tạo ảnh/video (vd Google Flow) | | ✅ | ✅ tốn credit | |
-| Telegram, hoặc quyền quản trị Lark | ✅ | | | |
+| | Báo cáo Telegram | Báo cáo Lark | Ảnh | Video | Đăng video |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Bảng làm việc | Google Sheet | Lark Sheet | Google Sheet hoặc Lark Sheet | như Ảnh | như Ảnh |
+| Cài script lên máy | Không | **Có, một máy cố định** | Không (Lark: có) | Không (Lark: có) | Không (Lark: có) |
+| Nhiều tài khoản cùng làm | Được | Không | Được (Google Sheet) | Được (Google Sheet) | Được (Google Sheet) |
+| Đăng nhập Kênh Người bán Shopee | ✅ | ✅ | | | ✅ |
+| Tài khoản tạo ảnh/video (vd Google Flow) | | | ✅ | ✅ tốn credit | |
+| Quyền quản trị Lark | | ✅ | | | |
+
+Skill nào cũng cần app Claude trên máy tính và Chrome hoặc Edge có tiện ích Claude, **mở vào lúc Claude làm việc**. Với Google Sheet, máy nào cũng được, không cố định.
+
+## Nhiều người cùng làm một shop (Google Sheet)
+
+1. Mỗi người cài cùng skill, cùng phiên bản.
+2. Chia sẻ file Google Sheet và thư mục Drive kết quả cho mọi người, quyền **Người chỉnh sửa**.
+3. Mỗi người gửi Claude của mình link file rồi nhắn "chạy bảng duyệt". Cột **Người đang làm** cho biết ai đang giữ việc để không làm trùng.
+4. Lịch tự chạy chỉ đặt ở **một** tài khoản.
 
 ## An toàn
 

@@ -5,6 +5,14 @@ Loại bảng tự nhận theo "link" trong config.json: larksuite/feishu -> Lar
 Google mặc định đi qua kết nối Google Sheets của Claude (không cần khoá): Claude đọc bảng vào bang.json trước mỗi lệnh, script in ra ô cần ghi để Claude ghi.
 Có google.txt thì đi qua cầu nối Apps Script (nâng cao).
 
+CHẠY ONLINE (mặc định với Google Sheet): không cần thư mục trên máy. Cấu hình nằm ở tab CÀI ĐẶT ẢNH & VIDEO, kết quả nằm trong Google Drive,
+script chạy trong môi trường của Claude nên tài khoản Claude nào có quyền sửa file cũng làm tiếp được. Mỗi cuộc trò chuyện bắt đầu bằng lệnh mo.
+
+  python3 viec.py mo --link L --ten "Quân"    mở bảng để làm online (đọc cài đặt từ caidat.json)
+  python3 viec.py giu ID                      xác nhận đã giữ được việc sau start (chống 2 tài khoản làm trùng)
+  python3 viec.py nhan ID --dong-y            nhận tiếp việc đang dở của người khác, CHỈ khi người dùng đồng ý
+  python3 viec.py nang-cap --sheet-id S --so-cot N   bảng tạo từ bản cũ: thêm cột Người đang làm và tab cài đặt
+
 CHỈ đọc/ghi bảng duyệt. Không đụng Shopee, không gọi nền tảng AI.
 Cùng thư mục (hoặc thư mục cha): config.json, lark.txt hoặc google.txt (bí mật, KHÔNG in ra).
 
@@ -14,7 +22,7 @@ Cùng thư mục (hoặc thư mục cha): config.json, lark.txt hoặc google.tx
   python3 viec.py mau                         thêm 4 dòng THU- để chạy thử
   python3 viec.py todo --loai anh|video|dang  JSON việc ĐƯỢC PHÉP làm + việc bị chặn kèm lý do
   python3 viec.py start ID                    giữ việc trước khi làm (kiểm lại ô Duyệt ngay lúc đó)
-  python3 viec.py done ID --file F [--link URL] [--preview anh.jpg] [--dinh-kem ban-nhe.mp4] [--note ".."]
+  python3 viec.py done ID --file F [--link URL] [--link-nhe URL] [--preview anh.jpg] [--dinh-kem ban-nhe.mp4] [--note ".."]
   python3 viec.py kich-ban ID --file kb.txt --credit N   gửi kịch bản video lên bảng chờ duyệt (N = credit dự kiến)
   python3 viec.py credit ID --them N          cộng credit NGAY sau mỗi lần bấm tạo clip
   python3 viec.py fail ID --note "lý do"
@@ -24,22 +32,23 @@ Cùng thư mục (hoặc thư mục cha): config.json, lark.txt hoặc google.tx
 Thêm --thu: CHẠY THỬ, chỉ thấy dòng có mã THU-...; không có --thu thì bỏ qua mọi dòng THU-.
 Mã thoát: 0 xong, 1 lỗi, 2 không được phép làm (chưa duyệt, thiếu thông tin, đã có người làm).
 """
-import argparse, datetime as D, json, os, re, sys, textwrap, urllib.error, urllib.request
+import argparse, copy, datetime as D, json, os, re, secrets, sys, textwrap, urllib.error, urllib.request
 
 try: sys.stdout.reconfigure(encoding='utf-8')
 except Exception: pass
 H = os.path.dirname(os.path.abspath(__file__))
+BAN = '1.1.0'
 B = 'https://open.larksuite.com/open-apis'
 VN = D.timezone(D.timedelta(hours=7))
 now = lambda: D.datetime.now(VN).replace(tzinfo=None, microsecond=0)
 EPOCH = D.datetime(1899, 12, 30)
 
 COLS = ['ma', 'loai', 'nguon', 'sp', 'yeu_cau', 'gio', 'tran', 'duyet',
-        'tt', 'xem', 'kq', 'credit', 'ghi', 'luc', 'nt', 'gop_y']
+        'tt', 'xem', 'kq', 'credit', 'ghi', 'luc', 'nt', 'gop_y', 'ai']
 HEAD = ['Mã việc', 'Loại việc', 'Link ảnh gốc\n(hoặc mã việc nguồn)', 'Sản phẩm\n(tên + mã SP Shopee)',
         'Yêu cầu\n(Đăng video: caption + hashtag)', 'Làm từ lúc\n(trống = ngay)', 'Trần credit\n(cho Video)', 'DUYỆT LÀM',
         'Trạng thái', 'Xem trước', 'Kết quả lưu ở', 'Credit\nđã dùng', 'Claude ghi chú', 'Cập nhật lúc',
-        'NGHIỆM THU', 'Góp ý sửa']
+        'NGHIỆM THU', 'Góp ý sửa', 'Người đang làm']
 L = {k: chr(65 + i) for i, k in enumerate(COLS)}
 LAST, HR, R0 = chr(64 + len(COLS)), 4, 5          # hàng tiêu đề, hàng dữ liệu đầu tiên
 LOAI = {'anh': 'Ảnh', 'video': 'Video', 'dang': 'Đăng video'}
@@ -49,7 +58,13 @@ NT = ['Đạt', 'Làm lại']
 TT = ['Đang làm', 'Chờ duyệt kịch bản', 'Làm xong', 'Đã đăng', 'Chờ nguồn', 'Thiếu thông tin', 'Lỗi', 'Bỏ qua']
 MA = re.compile(r'^(THU-)?([AVD])(\d+)$')
 TAB = 'DUYỆT ẢNH & VIDEO'
-RONG = [90, 95, 230, 190, 260, 125, 100, 110, 125, 110, 230, 75, 260, 125, 110, 200]
+RONG = [90, 95, 230, 190, 260, 125, 100, 110, 125, 110, 230, 75, 260, 125, 110, 200, 150]
+TAB_CD, SID_V, SID_CD = 'CÀI ĐẶT ẢNH & VIDEO', 17122026, 17122027
+CAI = [('shop_name', 'Tên shop', '', 'Vd: Shop ABC'), ('shop_user', 'Tài khoản shop', '', 'Đúng chữ ở góc trên phải Kênh Người bán. Sai shop thì Claude không đăng'),
+       ('drive', 'Thư mục Drive lưu kết quả', '', 'Link thư mục. Chia sẻ quyền Người chỉnh sửa cho mọi người cùng làm'), ('logo', 'Logo', '', 'Link Drive ảnh PNG. Để trống = không gắn logo'),
+       ('nen_tang_anh', 'Nền tảng tạo ảnh', 'Google Flow', ''), ('nen_tang_video', 'Nền tảng tạo video', 'Google Flow', ''),
+       ('toi_da_dang_moi_ngay', 'Số video đăng tối đa mỗi ngày', '2', ''), ('dang_tu_dong', 'Tự đăng không hỏi lại', 'Không', 'Có / Không. Chọn Có thì vẫn phải xác nhận với Claude một lần khi tạo lịch tự chạy'),
+       ('phien_ban', 'Phiên bản', BAN, 'Claude tự ghi, không sửa')]
 DAU = [TAB, 'Người làm: mỗi việc 1 dòng, điền cột nền xanh nhạt, rồi chọn DUYỆT LÀM = Duyệt. Claude chỉ làm dòng đã Duyệt.\nClaude điền cột nền xám. Xem xong chọn NGHIỆM THU: Đạt, hoặc Làm lại kèm Góp ý sửa. Video duyệt 2 lần: kịch bản trước, video sau.',
        'Nối việc: Ảnh A1 Đạt → dòng Video ghi A1 ở cột C → Video V1 Đạt → dòng Đăng video ghi V1 ở cột C. Không sửa hàng tiêu đề.']
 CHON = [('loai', list(PRE), ['#CFE3FA', '#E3D7F7', '#FBDDC2']), ('duyet', DUYET, ['#BFE8C9', '#E3E5E8']), ('nt', NT, ['#BFE8C9', '#FFD9A8']),
@@ -65,7 +80,7 @@ def find(name):
 
 CFG_F = os.path.join(H, 'config.json')
 def cfg():
-    if not os.path.exists(CFG_F): sys.exit('[LỖI] Thiếu config.json – chép từ config.example.json')
+    if not os.path.exists(CFG_F): sys.exit('[LỖI] Thiếu config.json – Google Sheet: chạy lệnh mo; Lark: chép từ config.example.json')
     return json.load(open(CFG_F, encoding='utf-8-sig'))
 
 
@@ -111,21 +126,26 @@ def KN():
     return GG() and not any(os.path.exists(os.path.join(p, 'google.txt')) for p in (H, os.path.dirname(H)))
 
 
-BANG, _b, _ghi = os.path.join(H, 'bang.json'), None, []
+def ON():
+    """Đang làm online: cấu hình ở tab cài đặt, kết quả ở Drive, nhiều tài khoản cùng làm."""
+    return bool(cfg().get('online')) and KN()
+
+
+BANG, _b, _goc, _ghi = os.path.join(H, 'bang.json'), None, [], []
 def bang():
     """Nội dung tab do Claude vừa đọc bằng get_values. Mỗi lần ghi xong phải đọc lại, nên file chỉ dùng cho một lệnh ghi."""
-    global _b
+    global _b, _goc
     if _b is None:
         cach = f"gọi get_values range \"'{TAB}'!A{HR}:{LAST}\" rồi ghi NGUYÊN kết quả values (giữ cả hàng trống []) vào bang.json, chạy lại lệnh"
         if not os.path.exists(BANG): sys.exit(f'[CẦN ĐỌC BẢNG] {cach}')
         if D.datetime.now().timestamp() - os.path.getmtime(BANG) > 600: sys.exit(f'[CẦN ĐỌC BẢNG] bang.json đã quá 10 phút: {cach}')
         j = json.load(open(BANG, encoding='utf-8-sig')); _b = j.get('values', []) if isinstance(j, dict) else j
-        _b = [(list(r) + [''] * len(COLS))[:len(COLS)] for r in _b]
+        _b = [(list(r) + [''] * len(COLS))[:len(COLS)] for r in _b]; _goc = copy.deepcopy(_b)
     return _b
 
 
 def kn_put(rng, v):
-    m = re.match(r'([A-P])(\d+)', rng); c, r = ord(m[1]) - 65, int(m[2])
+    m = re.match(r'([A-Z])(\d+)', rng); c, r = ord(m[1]) - 65, int(m[2])
     for i, row in enumerate(v):
         t = r - HR + i
         while len(bang()) <= t: bang().append([''] * len(COLS))
@@ -142,34 +162,56 @@ def kn_xuat():
         for i, x in enumerate(row): d[c + i] = "'" + x if isinstance(x, str) and re.match(r'[=+\-@]', x) else x
     for r, d in sorted(hang.items()):
         a, z = min(i for i, x in enumerate(d) if x is not None), max(i for i, x in enumerate(d) if x is not None)
-        ma = bang()[r - HR][0]
-        print(f'[GHI] Đọc A{r} phải là "{ma}", đúng thì update_values:' if d[0] is None else '[GHI] update_values:')
+        g = _goc[r - HR] if r - HR < len(_goc) else [''] * len(COLS)
+        dk = [f'{L[k]}{r} = "{g[COLS.index(k)]}"' if g[COLS.index(k)] else f'{L[k]}{r} trống' for k in ('ma', 'tt') + (() if _cu else ('ai',))]
+        print(f"[GHI] Đọc ngay '{TAB}'!A{r}:{'P' if _cu else LAST}{r}, phải đúng: {' · '.join(dk)}. Đúng hết thì update_values, khác thì làm lại từ bước đọc bảng:")
         print(json.dumps({'range': f"'{TAB}'!{chr(65 + a)}{r}:{chr(65 + z)}{r}", 'values': [d[a:z + 1]]}, ensure_ascii=False))
     os.remove(BANG)      # buộc đọc lại bảng trước lệnh sau
 
 
-def kn_setup():
+rgb = lambda h: dict(zip(('red', 'green', 'blue'), (round(int(h[i:i + 2], 16) / 255, 2) for i in (1, 3, 5))))
+def kn_caidat():
+    """Tab cài đặt dùng chung cho mọi tài khoản: yêu cầu update_spreadsheet và nội dung."""
+    g = lambda r0, r1, c0, c1: {'sheetId': SID_CD, 'startRowIndex': r0, 'endRowIndex': r1, 'startColumnIndex': c0, 'endColumnIndex': c1}
+    n = 3 + len(CAI); q = [{'addSheet': {'properties': {'sheetId': SID_CD, 'title': TAB_CD, 'gridProperties': {'rowCount': 30, 'columnCount': 3, 'frozenRowCount': 3}}}}]
+    def to(rg, fs, **f): q.append({'repeatCell': {'range': rg, 'cell': {'userEnteredFormat': f}, 'fields': ','.join('userEnteredFormat.' + x for x in fs.split())}})
+    to(g(3, 30, 0, 3), 'wrapStrategy verticalAlignment numberFormat', wrapStrategy='WRAP', verticalAlignment='MIDDLE', numberFormat={'type': 'TEXT'})
+    to(g(0, 1, 0, 1), 'textFormat', textFormat={'bold': True, 'fontSize': 14})
+    to(g(2, 3, 0, 3), 'backgroundColor textFormat', backgroundColor=rgb('#1F4E79'), textFormat={'bold': True, 'foregroundColor': rgb('#FFFFFF')})
+    to(g(3, n, 1, 2), 'backgroundColor', backgroundColor=rgb('#FFF8DC'))
+    for i, w in enumerate((230, 360, 420)): q.append({'updateDimensionProperties': {'range': {'sheetId': SID_CD, 'dimension': 'COLUMNS', 'startIndex': i, 'endIndex': i + 1}, 'properties': {'pixelSize': w}, 'fields': 'pixelSize'}})
+    r = 3 + [c[0] for c in CAI].index('dang_tu_dong')
+    q.append({'setDataValidation': {'range': g(r, r + 1, 1, 2), 'rule': {'condition': {'type': 'ONE_OF_LIST', 'values': [{'userEnteredValue': x} for x in ('Có', 'Không')]}, 'strict': True, 'showCustomUi': True}}})
+    v = [[TAB_CD, '', ''], ['Mọi người làm chung dự án dùng chung cài đặt này. Không ghi mật khẩu hay mã bí mật vào đây.', '', ''], ['Mục', 'Giá trị', 'Ghi chú']] + [[t, m, gc] for _, t, m, gc in CAI]
+    return q, {'range': f"'{TAB_CD}'!A1:C{n}", 'values': v}
+
+
+def kn_setup(bang_=True, cd=False):
     """In yêu cầu tạo tab cho update_spreadsheet và nội dung tiêu đề cho update_values."""
-    sid, E, N = 17122026, 205, len(COLS); co = COLS.index
+    sid, E, N = SID_V, 205, len(COLS); co = COLS.index
     g = lambda r0, r1, c0, c1: {'sheetId': sid, 'startRowIndex': r0, 'endRowIndex': r1, 'startColumnIndex': c0, 'endColumnIndex': c1}
-    rgb = lambda h: dict(zip(('red', 'green', 'blue'), (round(int(h[i:i + 2], 16) / 255, 2) for i in (1, 3, 5))))
     q = [{'addSheet': {'properties': {'sheetId': sid, 'title': TAB, 'gridProperties': {'rowCount': E, 'columnCount': N, 'frozenRowCount': HR, 'frozenColumnCount': 2}}}}]
     def to(rg, fs, **f): q.append({'repeatCell': {'range': rg, 'cell': {'userEnteredFormat': f}, 'fields': ','.join('userEnteredFormat.' + x for x in fs.split())}})
     to(g(HR, E, 0, N), 'wrapStrategy verticalAlignment numberFormat', wrapStrategy='WRAP', verticalAlignment='MIDDLE', numberFormat={'type': 'TEXT'})   # chữ, để giờ và mã không bị đổi dạng
     to(g(HR - 1, HR, 0, N), 'wrapStrategy horizontalAlignment backgroundColor textFormat', wrapStrategy='WRAP', horizontalAlignment='CENTER', backgroundColor=rgb('#1F4E79'), textFormat={'bold': True, 'foregroundColor': rgb('#FFFFFF')})
     to(g(0, 1, 0, 1), 'textFormat', textFormat={'bold': True, 'fontSize': 14})
     to(g(HR, E, co('tt'), co('luc') + 1), 'backgroundColor', backgroundColor=rgb('#F3F4F6'))
-    for c0, c1 in ((co('loai'), co('tran') + 1), (co('gop_y'), N)): to(g(HR, E, c0, c1), 'backgroundColor', backgroundColor=rgb('#EDF5FC'))
+    to(g(HR, E, co('ai'), N), 'backgroundColor', backgroundColor=rgb('#F3F4F6'))
+    for c0, c1 in ((co('loai'), co('tran') + 1), (co('gop_y'), co('ai'))): to(g(HR, E, c0, c1), 'backgroundColor', backgroundColor=rgb('#EDF5FC'))
     for k in ('duyet', 'nt'): to(g(HR, E, co(k), co(k) + 1), 'backgroundColor textFormat.bold', backgroundColor=rgb('#FFF8DC'), textFormat={'bold': True})
-    for a, z, w in ((2, 5, 225), (5, 10, 120), (10, 11, 230), (12, 13, 280), (13, 15, 120), (15, 16, 200)): q.append({'updateDimensionProperties': {'range': {'sheetId': sid, 'dimension': 'COLUMNS', 'startIndex': a, 'endIndex': z}, 'properties': {'pixelSize': w}, 'fields': 'pixelSize'}})
+    for a, z, w in ((2, 5, 225), (5, 10, 120), (10, 11, 230), (12, 13, 280), (13, 15, 120), (15, 16, 200), (16, 17, 150)): q.append({'updateDimensionProperties': {'range': {'sheetId': sid, 'dimension': 'COLUMNS', 'startIndex': a, 'endIndex': z}, 'properties': {'pixelSize': w}, 'fields': 'pixelSize'}})
     for k, vs, _ in CHON: q.append({'setDataValidation': {'range': g(HR, E, co(k), co(k) + 1), 'rule': {'condition': {'type': 'ONE_OF_LIST', 'values': [{'userEnteredValue': x} for x in vs]}, 'strict': True, 'showCustomUi': True}}})
     h = f'{L["duyet"]}{R0}'
     for m, vs in (('#BFE8C9', ('Duyệt', 'Đạt', 'Đã đăng')), ('#FFD9A8', ('Làm lại', 'Thiếu thông tin', 'Lỗi')), ('#FFF0B3', ('Làm xong', 'Chờ duyệt kịch bản'))):
         q.append({'addConditionalFormatRule': {'index': 0, 'rule': {'ranges': [g(HR, E, co('duyet'), co('tt') + 1), g(HR, E, co('nt'), co('nt') + 1)], 'booleanRule': {'condition': {'type': 'CUSTOM_FORMULA', 'values': [{'userEnteredValue': '=' + '+'.join(f'({h}="{x}")' for x in vs) + '>0'}]}, 'format': {'backgroundColor': rgb(m)}}}}})
-    print('[TẠO TAB] 1) get_spreadsheet fields ["sheets.properties"]: file CHƯA có tab tên này mới làm tiếp. 2) update_spreadsheet với requests:')
+    v = [{'range': f"'{TAB}'!A1:{LAST}{HR}", 'values': [[x] for x in DAU] + [HEAD]}]
+    if not bang_: q, v = [], []
+    if cd: q2, v2 = kn_caidat(); q += q2; v.append(v2)
+    ten = ' và '.join(f"'{t}'" for t, c in ((TAB, bang_), (TAB_CD, cd)) if c)
+    print(f'[TẠO TAB] 1) get_spreadsheet fields ["sheets.properties"]: file CHƯA có tab {ten} mới làm tiếp. 2) update_spreadsheet với requests:')
     print(json.dumps(q, ensure_ascii=False, separators=(',', ':')))
-    print('3) update_values:'); print(json.dumps({'range': f"'{TAB}'!A1:{LAST}{HR}", 'values': [[x] for x in DAU] + [HEAD]}, ensure_ascii=False))
-    print('4) Đọc lại bảng vào bang.json rồi chạy: python3 viec.py chan-doan')
+    for x in v: print('3) update_values:'); print(json.dumps(x, ensure_ascii=False))
+    print('4) ' + ('Điền cột B tab cài đặt, rồi chạy lại lệnh mo' if cd else 'Đọc lại bảng vào bang.json rồi chạy: python3 viec.py chan-doan'))
     return sid
 
 
@@ -219,15 +261,20 @@ def put(rng, v):
     if GG(): return gcall('ghi', o=rng, gia_tri=[['' if c is None else c for c in row] for row in v])
     v = [[None if c == '' else c for c in row] for row in v]      # chuỗi rỗng bị dropdown báo đỏ, phải ghi null
     call('PUT', f'/sheets/v2/spreadsheets/{SS()}/values', {'valueRange': {'range': f'{SID()}!{rng}', 'values': v}})
+_cu = False      # bảng tạo từ bản cũ, chưa có cột Người đang làm
 def load():
     """Đọc cả bảng, mỗi dòng là dict kèm số hàng 'r'."""
+    global _cu
     v = bang() if KN() else gcall('doc', hr=HR, cot=len(COLS), cot_link=COLS.index('nguon') + 1) if GG() else call('GET', f'/sheets/v2/spreadsheets/{SS()}/values/{SID()}!A{HR}:{LAST}?valueRenderOption=UnformattedValue')['data']['valueRange'].get('values') or []
     hd = [re.sub(r'\s+', ' ', txt(x)) for x in (v[0] if v else [])]
-    if hd != [re.sub(r'\s+', ' ', x) for x in HEAD]:
+    chuan = [re.sub(r'\s+', ' ', x) for x in HEAD]; hd += [''] * (len(HEAD) - len(hd)); _cu = hd[:-1] == chuan[:-1] and not hd[-1]
+    if _cu and ON(): sys.exit('[CẦN NÂNG CẤP BẢNG] Bảng chưa có cột Người đang làm: lấy sheetId và columnCount của tab bằng get_spreadsheet, rồi chạy nang-cap')
+    if hd != chuan and not _cu:
         sys.exit(f'[LỖI] Hàng tiêu đề (hàng {HR}) đã bị đổi hoặc chèn cột – KHÔNG ghi gì. Trả lại tiêu đề như cũ rồi chạy lại.')
     out = []
     for i, r in enumerate(v[1:]):
         r = [txt(x).strip() for x in r] + [''] * len(COLS)
+        if _cu: r[len(COLS) - 1] = ''
         if any(r[:len(COLS)]): out.append(dict(zip(COLS, r), r=R0 + i))
     return out
 
@@ -311,8 +358,44 @@ def setrow(ma, **kv):
     if len(hit) != 1: sys.exit(f'[LỖI] Mã {ma} có {len(hit)} dòng trong bảng – KHÔNG ghi.')
     r = hit[0]['r']; kv['luc'] = stamp()
     if 'ghi' in kv: kv['ghi'] = fold(kv['ghi'])
+    if _cu: kv.pop('ai', None)
     for k, v in kv.items(): put(f'{L[k]}{r}:{L[k]}{r}', [[v]])
     return r
+
+
+# ---------- nhiều tài khoản cùng làm ----------
+GIU, CHO_GIAY = os.path.join(H, 'giu.json'), 30
+def giu_doc(): return json.load(open(GIU, encoding='utf-8')) if os.path.exists(GIU) else {}
+def giu_ghi(d): json.dump(d, open(GIU, 'w', encoding='utf-8'), ensure_ascii=False)
+def the():
+    """Tên ghi vào cột Người đang làm: người · giờ · mã phiên (mã phiên phân biệt 2 cuộc trò chuyện của cùng một người)."""
+    return f"{cfg().get('ten') or 'Claude'} · {now():%d/%m %H:%M} · {cfg()['phien']}" if ON() else f"{cfg().get('ten') or 'Claude'} · {now():%d/%m %H:%M}"
+def giu_dat(ma):
+    if not ON(): return
+    d = giu_doc(); d[ma] = {'luc': D.datetime.now().timestamp(), 'ok': False}; giu_ghi(d)
+    cho = '' if ma.startswith('THU-') else f'chờ {CHO_GIAY} giây, '
+    print(f'[XÁC NHẬN] Ghi xong: {cho}đọc lại bảng vào bang.json, chạy: python3 viec.py giu {ma}. Chưa có [OK] thì CHƯA được làm gì.')
+def cua_toi(x):
+    """Trước mọi lệnh ghi tiếp: việc này phải do đúng phiên này giữ."""
+    if not ON(): return
+    if cfg()['phien'] not in x['ai']: no(f"{x['ma']} đang do \"{x['ai'] or 'không rõ ai'}\" giữ, phiên này dừng việc này")
+    if not giu_doc().get(x['ma'], {}).get('ok'): no(f"{x['ma']}: chưa xác nhận giữ việc, chạy giu {x['ma']} trước")
+def cmd_giu(a):
+    if not ON(): print('[OK] Không cần (chỉ dùng khi làm online)'); return
+    d = giu_doc(); g = d.get(a.ma)
+    if not g: no(f'{a.ma}: chưa start ở phiên này')
+    if not a.thu and os.path.exists(BANG) and os.path.getmtime(BANG) < g['luc'] + CHO_GIAY:
+        os.remove(BANG); sys.exit(f'[CẦN ĐỌC BẢNG] Phải chờ đủ {CHO_GIAY} giây sau start rồi mới đọc lại bảng')
+    x, _ = get(a.ma, a.thu)
+    if x['tt'] != 'Đang làm' or cfg()['phien'] not in x['ai']:
+        d.pop(a.ma); giu_ghi(d); no(f"{a.ma}: \"{x['ai'] or 'người khác'}\" đã giữ việc này, bỏ qua")
+    g['ok'] = True; giu_ghi(d); print(f'[OK] {a.ma}: đã giữ được việc, bắt đầu làm')
+def cmd_nhan(a):
+    """Nhận tiếp việc dở. Credit đã dùng và kịch bản đã duyệt giữ nguyên."""
+    x, _ = get(a.ma, a.thu)
+    if x['tt'] != 'Đang làm': no(f'{a.ma} không ở trạng thái Đang làm, dùng start')
+    if not a.dong_y: no(f"{a.ma} đang do \"{x['ai'] or 'không rõ ai'}\" làm. Hỏi người dùng: người đó đã dừng chưa? Đồng ý thì chạy lại kèm --dong-y")
+    setrow(a.ma, ai=the()); giu_dat(a.ma); print(f'[OK] {a.ma}: nhận tiếp việc')
 
 
 def newcodes(rows, thu):
@@ -334,14 +417,17 @@ def cmd_todo(a):
         if x['loai'] and x['loai'] != LOAI[a.loai]: continue
         if not x['loai'] and a.loai != 'anh': continue
         k, why = judge(x, rows); it = {'ma': x['ma'], 'hang': x['r'], 'ly_do': why}
+        if x['loai'] == 'Đăng video' and x['tt'] == 'Đã đăng' and (when(x['luc'])[0] or EPOCH).date() == now().date(): out['da_dang_hom_nay'] = out.get('da_dang_hom_nay', 0) + 1
         if k == 'lam':
             it.update({q: x[q] for q in ('nguon', 'sp', 'yeu_cau', 'gop_y')})
             if x['loai'] == 'Video':
                 it.update(buoc=buoc(x), credit_con=num(x['tran']) - (num(x['credit']) or 0), kich_ban=kich_ban(x), video_mau=re.findall(r'https?://[^\s,;]+', x['yeu_cau']))
             s = next((y for y in rows if y['ma'] == x['nguon']), None)
-            if s: it['file_nguon'] = s['kq'].split('\n')[0]
+            if s:
+                it['file_nguon'] = s['kq'].split('\n')[0]; u = re.findall(r'https?://\S+', s['kq'])
+                if u: it['link_nguon'] = u[0]; it['link_nhe'] = u[1] if len(u) > 1 else ''
             out['lam'].append(it)
-        elif why.startswith('ĐANG DỞ'): out['dang_do'].append(it)
+        elif why.startswith('ĐANG DỞ'): out['dang_do'].append(dict(it, ai=x['ai'], cua_phien_nay=ON() and cfg()['phien'] in x['ai']))
         elif k in ('thieu', 'nguon', 'bo'):
             out['bi_chan'].append(it); st = {'thieu': 'Thiếu thông tin', 'nguon': 'Chờ nguồn', 'bo': 'Bỏ qua'}[k]
             if x['ma'] and (x['tt'] != st or why not in ' '.join(x['ghi'].split())) and x['tt'] not in ('Làm xong', 'Đã đăng'):
@@ -365,19 +451,20 @@ def cmd_start(a):
     if k != 'lam': no(f'{a.ma}: {why}')
     if x['loai'] == 'Video' and kich_ban(x):       # chỉ đóng dấu "đã duyệt" khi người duyệt đã chọn Đạt
         x['ghi'] = x['ghi'].replace(KB, KBD, 1) if buoc(x) == 'tao_video' else x['ghi'].replace(KBD, KB, 1)
-    setrow(a.ma, tt='Đang làm', nt='', ghi=ghi_chu(x, why, a.thu))
-    print(f'[OK] {a.ma}: bắt đầu ({why})')
+    setrow(a.ma, tt='Đang làm', nt='', ai=the(), ghi=ghi_chu(x, why, a.thu))
+    print(f'[OK] {a.ma}: bắt đầu ({why})'); giu_dat(a.ma)
 
 
 def cmd_kich_ban(a):
     """Đưa kịch bản lên bảng để duyệt. Dùng được cả khi đang làm lại video mà góp ý đòi đổi cảnh."""
     x, _ = get(a.ma, a.thu)
     if x['loai'] != 'Video' or x['tt'] != 'Đang làm': no('Chỉ gửi kịch bản cho việc Video đang làm')
+    cua_toi(x)
     t = open(a.file, encoding='utf-8-sig').read().strip().replace(KE, '---')
     if not 40 <= len(t) <= 1500: sys.exit(f'[LỖI] Kịch bản {len(t)} ký tự, cần 40 đến 1500 để đọc được trong ô')
     con = (num(x['tran']) or 0) - (num(x['credit']) or 0)
     if a.credit > con: no(f'Kịch bản cần khoảng {a.credit:g} credit, chỉ còn {con:g}: bớt cảnh')
-    setrow(a.ma, tt='Chờ duyệt kịch bản', nt='', ghi=f"{KB}\n{t}\nDự kiến {a.credit:g} credit\n{KE}\n{'[GIẢ LẬP] ' if a.thu else ''}Chọn NGHIỆM THU = Đạt để tạo video, hoặc Làm lại kèm góp ý")
+    setrow(a.ma, tt='Chờ duyệt kịch bản', nt='', ai='', ghi=f"{KB}\n{t}\nDự kiến {a.credit:g} credit\n{KE}\n{'[GIẢ LẬP] ' if a.thu else ''}Chọn NGHIỆM THU = Đạt để tạo video, hoặc Làm lại kèm góp ý")
     if not GG():       # nới hàng để đọc hết kịch bản trong ô
         y, _ = get(a.ma, a.thu); r = y['r']
         call('PUT', f'/sheets/v2/spreadsheets/{SS()}/dimension_range', {'dimension': {'sheetId': SID(), 'majorDimension': 'ROWS', 'startIndex': r, 'endIndex': r}, 'dimensionProperties': {'fixedSize': min(400, max(96, 20 * (y['ghi'].count('\n') + 2)))}})
@@ -413,6 +500,7 @@ def attach(r, path, note):
 def cmd_credit(a):
     x, _ = get(a.ma, a.thu)
     if x['loai'] != 'Video' or x['tt'] != 'Đang làm': no('Chỉ cộng credit cho việc Video đang làm')
+    cua_toi(x)
     if not da_duyet_kb(x): no('Kịch bản chưa được duyệt, không được tạo clip')
     tot = (num(x['credit']) or 0) + a.them; tr = num(x['tran']) or 0
     setrow(a.ma, credit=tot)
@@ -423,11 +511,14 @@ def cmd_credit(a):
 def cmd_done(a):
     x, _ = get(a.ma, a.thu)
     if x['tt'] != 'Đang làm': no(f"{a.ma} đang ở trạng thái '{x['tt']}', phải start trước")
+    cua_toi(x)
     if x['loai'] == 'Video' and not da_duyet_kb(x): no('Kịch bản chưa được duyệt')
     st = 'Đã đăng' if x['loai'] == 'Đăng video' else 'Làm xong'
-    res = '\n'.join(x for x in (a.file, a.link) if x)
+    res = '\n'.join(x for x in (a.file, a.link, a.link_nhe and 'Bản nhẹ: ' + a.link_nhe) if x)
     if not res: sys.exit('[LỖI] Cần --file hoặc --link')
-    r = setrow(a.ma, tt=st, kq=res, ghi=ghi_chu(x, a.note or 'Xong', a.thu))
+    if ON() and not a.thu and x['loai'] != 'Đăng video' and not re.match(r'https://(drive|docs)\.google\.com/', a.link or ''):
+        sys.exit('[LỖI] Làm online phải có --link Drive của kết quả, nếu không người khác không mở được. Tải file lên thư mục Drive trước')
+    r = setrow(a.ma, tt=st, kq=res, ai='', ghi=ghi_chu(x, a.note or 'Xong', a.thu))
     if a.preview:
         try: image(r, a.preview)
         except Exception as e: print('[CẢNH BÁO] Chưa chèn được ảnh xem trước:', e)
@@ -440,7 +531,8 @@ def cmd_done(a):
 def cmd_fail(a):
     x, _ = get(a.ma, a.thu)
     if x['tt'] != 'Đang làm': no(f'{a.ma} không ở trạng thái Đang làm')
-    setrow(a.ma, tt='Lỗi', ghi=ghi_chu(x, a.note, a.thu))
+    cua_toi(x)
+    setrow(a.ma, tt='Lỗi', ai='', ghi=ghi_chu(x, a.note, a.thu))
     print(f'[OK] {a.ma}: ghi lỗi')
 
 
@@ -479,9 +571,52 @@ def cmd_mau(a):
     put(f'A{r}:H{r + len(MAU) - 1}', MAU); print(f'[OK] Đã thêm {len(MAU)} dòng thử từ hàng {r}')
 
 
+# ---------- làm online ----------
+CD = os.path.join(H, 'caidat.json')
+so = lambda v: tuple(int(x) for x in re.findall(r'\d+', v)[:2])
+def cmd_mo(a):
+    """Mở bảng cho cuộc trò chuyện này. Cấu hình lấy từ tab cài đặt trong file, không lấy từ máy."""
+    C = cfg() if os.path.exists(CFG_F) else {}
+    if C and not C.get('online'): sys.exit('[DỪNG] Thư mục này đang dùng cấu hình trên máy. Muốn làm online: chép scripts sang một thư mục mới rồi chạy mo ở đó')
+    if C and C['link'] != a.link and link()[1] not in a.link: sys.exit('[DỪNG] Thư mục này đang mở bảng của file khác: mỗi file một thư mục làm việc riêng')
+    C = {'online': True, 'link': a.link, 'ten': re.sub(r'[\s·]+', ' ', a.ten).strip()[:30], 'phien': C.get('phien') or '#' + secrets.token_hex(2)}
+    json.dump(C, open(CFG_F, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    if link()[0] != 'google': os.remove(CFG_F); sys.exit('[LỖI] Làm online chỉ dùng với Google Sheet. Lark Sheet: theo lark-bang-duyet.md')
+    if not KN(): os.remove(CFG_F); sys.exit('[LỖI] Có google.txt trong thư mục: đây là cách cầu nối cũ, không dùng chung với làm online')
+    if not os.path.exists(CD): print(f"[CẦN ĐỌC CÀI ĐẶT] get_values range \"'{TAB_CD}'!A1:C30\" rồi ghi NGUYÊN values vào caidat.json, chạy lại lệnh mo. Không có tab này: file mới thì chạy setup; đã có tab '{TAB}' thì chạy nang-cap"); return
+    j = json.load(open(CD, encoding='utf-8-sig')); j = j.get('values', []) if isinstance(j, dict) else j; os.remove(CD)
+    o = {txt(r[0]).strip(): (i + 1, txt(r[1]).strip() if len(r) > 1 else '') for i, r in enumerate(j) if r}
+    mat = [t for _, t, _, _ in CAI if t not in o]
+    if mat: sys.exit(f"[LỖI] Tab '{TAB_CD}' thiếu dòng: {', '.join(mat)}. Trả lại đúng chữ ở cột A")
+    for k, t, md, _ in CAI: C[k] = o[t][1] or (md if k != 'phien_ban' else '')
+    if so(C['phien_ban']) > so(BAN): print(f"[CẦN CẬP NHẬT SKILL] Bảng đang dùng bản {C['phien_ban']}, skill này bản {BAN}: cập nhật skill rồi làm tiếp, KHÔNG làm gì với bảng"); os.remove(CFG_F); sys.exit(2)
+    C['dang_tu_dong'] = C['dang_tu_dong'] == 'Có' and a.tu_dang; C['toi_da_dang_moi_ngay'] = int(num(C['toi_da_dang_moi_ngay']) or 0)
+    if a.trinh_duyet: C['browser_device_id'] = a.trinh_duyet
+    json.dump(C, open(CFG_F, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    for k, t, _, gc in CAI:
+        if k in ('shop_name', 'shop_user', 'drive') and not C[k]: print(f"[THIẾU] {t}: ô B{o[t][0]} tab '{TAB_CD}' ({gc})")
+    m = re.search(r'/folders/([\w-]{15,})', C['drive'])
+    if C['drive'] and not m: print('[THIẾU] Thư mục Drive phải là link dạng drive.google.com/drive/folders/...')
+    print(f"[OK] Shop {C['shop_name'] or '?'} · người làm {C['ten']} {C['phien']} · ảnh: {C['nen_tang_anh']} · video: {C['nen_tang_video']} · tự đăng: {'có' if C['dang_tu_dong'] else 'không'}" + (f' · thư mục Drive {m[1]}' if m else ''))
+
+
+def cmd_nang_cap(a):
+    """Bảng từ bản cũ -> thêm cột Người đang làm, tab cài đặt. Không đụng dữ liệu đang có."""
+    if not ON(): sys.exit('[DỪNG] Chỉ dùng khi làm online. Lark: chạy setup --lai')
+    i, n, sid = COLS.index('ai'), a.so_cot, a.sheet_id; q = []
+    if n < len(COLS): q.append({'appendDimension': {'sheetId': sid, 'dimension': 'COLUMNS', 'length': len(COLS) - n}})
+    c = lambda k: {'sheetId': sid, 'startRowIndex': HR - 1, 'startColumnIndex': k, 'endColumnIndex': k + 1}
+    q += [{'copyPaste': {'source': c(COLS.index('luc')), 'destination': c(i), 'pasteType': 'PASTE_FORMAT'}},
+          {'updateDimensionProperties': {'range': {'sheetId': sid, 'dimension': 'COLUMNS', 'startIndex': i, 'endIndex': i + 1}, 'properties': {'pixelSize': RONG[i]}, 'fields': 'pixelSize'}}]
+    print(f"[NÂNG CẤP] 1) Đọc '{TAB}'!A{HR}:P{HR}: đủ 16 tiêu đề. Tab đã có hơn 16 cột thì cột Q phải trống, có dữ liệu thì DỪNG, hỏi người dùng. 2) update_spreadsheet với requests:")
+    print(json.dumps(q, ensure_ascii=False, separators=(',', ':'))); print('3) update_values:')
+    print(json.dumps({'range': f"'{TAB}'!{LAST}{HR}", 'values': [[HEAD[i]]]}, ensure_ascii=False)); print(f"4) Chưa có tab '{TAB_CD}' thì chạy: python3 viec.py setup --chi-cai-dat")
+
+
 # ---------- tạo tab ----------
 def cmd_setup(a):
     C = cfg()
+    if KN() and C.get('online'): kn_setup(bang_=not a.chi_cai_dat, cd=True); return
     if KN():
         C['sheet_id'] = str(kn_setup()); C['url'] = f"https://docs.google.com/spreadsheets/d/{link()[1]}/edit#gid={C['sheet_id']}"
         json.dump(C, open(CFG_F, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); return
@@ -490,7 +625,7 @@ def cmd_setup(a):
             load(); print('[OK] Tab đã có và đúng tiêu đề, dùng luôn, không tạo lại')
         else:
             no_ = lambda ks: [COLS.index(k) + 1 for k in ks.split()]
-            gcall('tao', hr=HR, dau=DAU, tieu_de=HEAD, rong=RONG, cot_claude=no_('tt xem kq credit ghi luc'), cot_duyet=no_('duyet nt'), giua=no_('ma loai gio tran duyet tt xem credit luc nt'),
+            gcall('tao', hr=HR, dau=DAU, tieu_de=HEAD, rong=RONG, cot_claude=no_('tt xem kq credit ghi luc ai'), cot_duyet=no_('duyet nt'), giua=no_('ma loai gio tran duyet tt xem credit luc nt'),
                   cot_chu=no_('ma gio luc'), chon=[{'cot': COLS.index(k) + 1, 'gia_tri': v, 'mau': m} for k, v, m in CHON])
             print('[OK] Đã tạo tab', TAB)
         C['sheet_id'] = gcall('info')['tab']; C['url'] = f"https://docs.google.com/spreadsheets/d/{link()[1]}/edit#gid={C['sheet_id']}"
@@ -519,11 +654,11 @@ def fmt(sid):
     st(['A1:' + LAST + '1'], font={'bold': True, 'fontSize': '14pt/1.5'}, hAlign=0, vAlign=1)
     st([f'A2:{LAST}3'], font={'fontSize': '10pt/1.5'}, foreColor='#4B5563', hAlign=0, vAlign=1)
     st([f'A{HR}:H{HR}', f'O{HR}:P{HR}'], font={'bold': True, 'fontSize': '10pt/1.5'}, backColor='#1F4E79', foreColor='#FFFFFF', hAlign=1, vAlign=1)
-    st([f'I{HR}:N{HR}'], font={'bold': True, 'fontSize': '10pt/1.5'}, backColor='#5F6B7A', foreColor='#FFFFFF', hAlign=1, vAlign=1)
+    st([f'I{HR}:N{HR}', f'Q{HR}:Q{HR}'], font={'bold': True, 'fontSize': '10pt/1.5'}, backColor='#5F6B7A', foreColor='#FFFFFF', hAlign=1, vAlign=1)
     E = R0 + n - 1
     st([f'A{R0}:{LAST}{E}'], font={'fontSize': '10pt/1.5'}, vAlign=1, borderType='FULL_BORDER', borderColor='#D5DAE1')
     st([f'B{R0}:G{E}', f'P{R0}:P{E}'], backColor='#F1F7FD'); st([f'H{R0}:H{E}', f'O{R0}:O{E}'], backColor='#FFF8DC', font={'bold': True, 'fontSize': '10pt/1.5'}, hAlign=1)
-    st([f'I{R0}:N{E}', f'A{R0}:A{E}'], backColor='#F5F6F8')
+    st([f'I{R0}:N{E}', f'A{R0}:A{E}', f'Q{R0}:Q{E}'], backColor='#F5F6F8')
     st([f'A{R0}:B{E}', f'F{R0}:G{E}', f'I{R0}:J{E}', f'L{R0}:L{E}', f'N{R0}:N{E}'], hAlign=1)
     st([f'F{R0}:F{E}', f'N{R0}:N{E}'], formatter='@')
     for i, w in enumerate(RONG): dim('COLUMNS', i + 1, i + 1, w)
@@ -536,6 +671,7 @@ def fmt(sid):
 # ---------- tự chẩn đoán kết nối ----------
 # (mẫu lỗi, nguyên nhân, cách sửa, ai làm)
 SUA = [
+    (r'CẦN NÂNG CẤP BẢNG', 'Bảng tạo từ bản skill cũ', 'Chạy nang-cap theo dòng trên', 'Claude'),
     (r'CẦN ĐỌC BẢNG', 'Chưa đọc bảng mới nhất', 'Làm theo dòng trên. get_values báo không có quyền hoặc không tìm thấy: kết nối Google Sheets đang dùng tài khoản khác, chia sẻ file cho tài khoản đó hoặc kết nối lại. Không có công cụ get_values: nhờ người dùng bấm Kết nối Google Sheets', 'Claude'),
     (r'Không gọi được Google', 'Claude chưa được phép gọi Google, hoặc mất mạng', 'claude.ai > Settings > Capabilities > phần mạng: thêm script.google.com và script.googleusercontent.com. Vẫn lỗi thì mở cuộc trò chuyện mới', 'Người dùng'),
     (r'Không gọi được Lark', 'Claude chưa được phép gọi Lark, hoặc mất mạng', 'claude.ai > Settings > Capabilities > phần mạng: thêm open.larksuite.com. Vẫn lỗi thì mở cuộc trò chuyện mới', 'Người dùng'),
@@ -575,8 +711,8 @@ def cmd_chan_doan(a):
         try: r = f(); print(f'[OK] {ten}' + (f': {r}' if r else ''))
         except (RuntimeError, SystemExit, OSError, ValueError) as e:
             print(f'[HỎNG] {ten}: {e}\n' + goi_y(str(e))); sys.exit(1)
-    thieu = [k for k in ('shop_user', 'browser_device_id', 'thu_muc') if not cfg().get(k) or '<' in str(cfg()[k])]
-    print('[THIẾU] config.json: ' + ', '.join(thieu) if thieu else '[OK] Sẵn sàng làm việc')
+    thieu = [k for k in (('shop_name', 'shop_user', 'drive') if ON() else ('shop_user', 'browser_device_id', 'thu_muc')) if not cfg().get(k) or '<' in str(cfg()[k])]
+    print(('[THIẾU] Tab cài đặt: ' if ON() else '[THIẾU] config.json: ') + ', '.join(thieu) if thieu else '[OK] Sẵn sàng làm việc')
 
 
 def cmd_check(a):
@@ -600,10 +736,12 @@ if __name__ == '__main__':
         q = s.add_parser(n); q.add_argument('--thu', action='store_true')
         if ma: q.add_argument('ma')
         return q
-    add('check'); s.add_parser('chan-doan'); add('setup').add_argument('--lai', action='store_true', help='định dạng lại tab đang có')
+    add('check'); s.add_parser('chan-doan'); q = add('setup'); q.add_argument('--lai', action='store_true', help='định dạng lại tab đang có'); q.add_argument('--chi-cai-dat', action='store_true')
     add('mau'); add('todo').add_argument('--loai', choices=list(LOAI), required=True)
-    add('start', ma=True)
-    q = add('done', ma=True); [q.add_argument(x) for x in ('--file', '--link', '--preview', '--dinh-kem', '--note')]
+    add('start', ma=True); add('giu', ma=True); add('nhan', ma=True).add_argument('--dong-y', action='store_true')
+    q = add('mo'); q.add_argument('--link', required=True); q.add_argument('--ten', required=True); q.add_argument('--trinh-duyet'); q.add_argument('--tu-dang', action='store_true')
+    q = add('nang-cap'); q.add_argument('--sheet-id', type=int, required=True); q.add_argument('--so-cot', type=int, required=True)
+    q = add('done', ma=True); [q.add_argument(x) for x in ('--file', '--link', '--link-nhe', '--preview', '--dinh-kem', '--note')]
     q = add('kich-ban', ma=True); q.add_argument('--file', required=True); q.add_argument('--credit', type=float, required=True)
     add('credit', ma=True).add_argument('--them', type=float, required=True)
     add('fail', ma=True).add_argument('--note', required=True)
@@ -612,5 +750,5 @@ if __name__ == '__main__':
     a = P.parse_args()
     try:
         globals()['cmd_' + a.c.replace('-', '_')](a)
-        if KN(): kn_xuat()
+        if a.c != 'mo' and KN(): kn_xuat()
     except RuntimeError as e: sys.exit(f'[LỖI] {e}\n{goi_y(str(e))}')

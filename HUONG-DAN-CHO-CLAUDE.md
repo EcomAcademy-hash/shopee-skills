@@ -3,14 +3,16 @@
 Dùng khi người dùng gửi link kho này và nhờ chọn, cài hoặc cập nhật skill. Người dùng thường là nhân viên shop, không rành kỹ thuật: nói tiếng Việt, ngắn, mỗi tin một việc, tránh từ kỹ thuật (repo, clone, script, ZIP).
 
 ## 1. Giới thiệu và hỏi
-Giới thiệu 4 skill, mỗi skill một dòng theo bảng "Chọn skill" trong `README.md`. Rồi hỏi một câu, cho chọn nhiều:
+Giới thiệu 5 skill, mỗi skill một dòng theo bảng "Chọn skill" trong `README.md`. Rồi hỏi một câu, cho chọn nhiều:
 
 > Shop muốn Claude làm giúp việc nào?
-> - Báo cáo doanh số, quảng cáo và đơn hoàn mỗi ngày → `shopee-lark-auto-report`
+> - Báo cáo doanh số, quảng cáo và đơn hoàn mỗi ngày → một trong hai skill báo cáo (hỏi tiếp câu dưới)
 > - Tạo ảnh sản phẩm → `tao-anh-san-pham`
 > - Tạo video sản phẩm → `tao-video-san-pham`
 > - Đăng Shopee Video → `dang-shopee-video`
 
+- **Chọn báo cáo:** hỏi "Shop có làm việc trên Lark và có quyền quản trị Lark không?". Có cả hai → `shopee-lark-auto-report` (chạy script trên một máy cố định). Không, không chắc, hoặc nhiều tài khoản Claude cùng làm → `shopee-telegram-auto-report`. Không cài cả hai cho một shop.
+- Nhiều người cùng làm một shop → khuyên dùng Google Sheet, và nhắc mục "Nhiều người cùng làm một shop" trong `README.md`.
 - Chưa biết chọn gì → gợi ý bắt đầu bằng **báo cáo tự động**, chạy ổn rồi mới thêm skill khác.
 - Nói trước điều kiện đáng chú ý của skill được chọn (bảng "Cần chuẩn bị"). Tạo video tốn credit của nền tảng tạo video.
 - Chỉ cài skill người dùng chọn. Không tự thêm.
@@ -29,7 +31,7 @@ Không tải được → đưa người dùng link **Tải về** trong `README
 Nhờ người dùng mở cuộc trò chuyện mới trong app Claude trên máy tính và nhắn câu bắt đầu ở bảng "Chọn skill". Skill tự dẫn phần còn lại. Cài nhiều skill → thiết lập xong từng cái rồi mới sang cái sau, theo thứ tự: báo cáo → ảnh → video → đăng video.
 
 ## 5. Cập nhật
-Đọc `CHANGELOG.md`, nói ngắn gọn bản mới đổi gì, rồi gửi lại gói của những skill shop đang dùng. Cấu hình và khoá của shop nằm trong thư mục riêng trên máy, không nằm trong skill, nên cập nhật skill không làm mất. Mục "Shop đang dùng cần làm" trong `CHANGELOG.md` nói phải làm gì thêm.
+Đọc `CHANGELOG.md`, nói ngắn gọn bản mới đổi gì, rồi gửi lại gói của những skill shop đang dùng. Cấu hình của shop nằm trong file Google Sheet (hoặc thư mục riêng trên máy với Lark), không nằm trong skill, nên cập nhật skill không làm mất. Mục "Shop đang dùng cần làm" trong `CHANGELOG.md` nói phải làm gì thêm.
 
 ## Giới hạn
 - Không xin mật khẩu, OTP, mã bot qua chat.
