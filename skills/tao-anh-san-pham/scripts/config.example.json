@@ -1,0 +1,16 @@
+{
+ "shop_name": "Tên shop",
+ "shop_user": "<tên đăng nhập shop, góc trên phải Kênh Người bán>",
+ "browser_device_id": "<deviceId của trình duyệt đã đăng nhập shop, lấy bằng list_connected_browsers>",
+ "link": "<link file Lark Sheet hoặc Google Sheet của shop>",
+ "sheet_id": "",
+ "url": "<link tab DUYỆT ẢNH & VIDEO>",
+ "thu_muc": "<thư mục trên máy, vd C:\\Users\\ten\\Documents\\shop-bot\\anh-video>",
+ "thu_muc_tai_ve": "<thư mục trình duyệt tải file về>",
+ "nen_tang_anh": "Google Flow",
+ "nen_tang_video": "Google Flow",
+ "logo": "",
+ "dang_tu_dong": false,
+ "toi_da_dang_moi_ngay": 2,
+ "notify_chats": []
+}

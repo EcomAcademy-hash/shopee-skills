@@ -1,0 +1,31 @@
+{
+  "shop_name": "Tên shop",
+  "platform": "Shopee",
+  "shop_user": "<tên đăng nhập shop, hiện ở góc trên Seller Centre>",
+  "browser_device_id": "<deviceId của cửa sổ Edge đang đăng nhập shop, lấy bằng list_connected_browsers>",
+  "wiki_token": "<phần sau /wiki/ trong link Lark, trước dấu ?>",
+  "spreadsheet_token": "",
+  "sheet_id": "<giá trị sheet=... trong link tab dữ liệu thô>",
+  "sheet_name": "Dữ liệu thô",
+  "first_date": "01/12/2026",
+  "first_row": 2,
+  "monthly_target": 0,
+  "prep_time": "08:20",
+  "send_time": "09:00",
+  "manager_name": "<tên người quản lý bot>",
+  "manager_open_id": "<open_id Lark của quản lý, bắt đầu bằng ou_>",
+  "channels": ["nhom_lark"],
+  "lark_group_ids": [],
+  "cf_account_id": "",
+  "tg_kv_namespace_id": "",
+  "returns": {
+    "wiki_token": "",
+    "spreadsheet_token": "",
+    "url": "<link file đơn hoàn>",
+    "sheets": {},
+    "notify_chats": [],
+    "notify_manager": true,
+    "qa_bot": false,
+    "lost_days": 7
+  }
+}

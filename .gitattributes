@@ -1,0 +1,3 @@
+# Giữ nguyên từng byte của file skill (file .bat/.ps1 cần kiểu xuống dòng Windows)
+* -text
+*.zip binary

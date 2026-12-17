@@ -1,0 +1,5 @@
+# Điền bằng tay, KHÔNG dán vào chat. Lưu thành lark.txt cùng thư mục.
+APP_ID=cli_xxxxxxxxxxxxxxxx
+APP_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+WEBHOOK=https://open.larksuite.com/open-apis/bot/v2/hook/xxxxxxxx
+WEBHOOK_SECRET=xxxxxxxxxxxxxxxx

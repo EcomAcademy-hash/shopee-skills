@@ -1,0 +1,3 @@
+# Tự điền bằng tay, KHÔNG dán vào chat. Lưu thành google.txt cùng thư mục.
+WEBAPP_URL=https://script.google.com/macros/s/xxxxxxxx/exec
+KEY=xxxxxxxxxxxxxxxxxxxxxxxx

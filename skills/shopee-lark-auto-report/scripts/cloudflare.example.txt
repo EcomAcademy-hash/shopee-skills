@@ -1,0 +1,5 @@
+# Người dùng tự điền, KHÔNG dán vào chat. Lưu thành cloudflare.txt trong thư mục bot.
+CF_API_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+VERIFICATION_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+# Chỉ có MỘT dấu ":" – đúng nguyên văn BotFather đưa
+TG_BOT_TOKEN=1234567890:AAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx

@@ -1,0 +1,3 @@
+# Tự điền bằng tay, KHÔNG dán vào chat. Lưu thành lark.txt cùng thư mục.
+APP_ID=cli_xxxxxxxxxxxxxxxx
+APP_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx

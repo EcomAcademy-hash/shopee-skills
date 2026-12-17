@@ -1,0 +1,32 @@
+name = "<shop>-report-bot"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[vars]
+WIKI_TOKEN = "<wiki_token>"        # hoặc SPREADSHEET_TOKEN = "<token>"
+SHEET_ID = "<sheet_id>"
+SHOP_NAME = "<Tên shop>"
+SEND_TIME = "9:00"                 # giờ gửi báo cáo, hiện trong tin nhắn của bot
+# Đơn hoàn: điền 4 dòng do "don_hoan.py init" in ra. Để trống = bot không trả lời đơn hoàn
+RETURNS_SPREADSHEET = ""
+RETURNS_DON = ""
+RETURNS_KHACH = ""
+RETURNS_URL = ""
+TG_BOT_USERNAME = "<username_bot_telegram>"   # bỏ dòng này nếu chưa làm Telegram
+# ALLOWED_OPEN_IDS = ""            # Lark: để trống = mọi người trong tổ chức hỏi được
+# AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+# KV lưu người dùng Telegram: tạo bằng `npx wrangler kv namespace create KV` rồi điền id
+[[kv_namespaces]]
+binding = "KV"
+id = "<kv_namespace_id>"
+
+# KV cũng dùng cho danh sách nhóm Lark tự nhận (larkgroup:<chat_id>)
+# Secret (wrangler secret put):
+#   Lark:     APP_ID, APP_SECRET, VERIFICATION_TOKEN, LARK_ADMIN_OPEN_ID
+#   Telegram: TG_BOT_TOKEN, TG_WEBHOOK_SECRET, TG_ADMIN_CODE, TG_INVITE_CODE  (3 cái sau Claude tự sinh)
+#   Thử:      DEBUG_KEY (Claude tự sinh)

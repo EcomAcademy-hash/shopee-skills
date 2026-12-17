@@ -1,0 +1,18 @@
+﻿GỬI BÁO CÁO NGÀY TỰ ĐỘNG - HƯỚNG DẪN NHANH
+
+CÁCH CHẠY
+- Trước giờ gửi: tác vụ Claude đọc Shopee, ghi Lark Sheet (cần mở app Claude + cửa sổ Edge của shop).
+- Đúng giờ gửi (send_time trong config.json): Windows Task Scheduler chạy gui_bao_cao.py, không cần Claude.
+- Máy phải bật và đã đăng nhập Windows. Bật muộn thì chạy bù; quá 3 tiếng thì chỉ báo quản lý, không tự gửi.
+- Thiếu số: chờ tối đa 30 phút, vẫn thiếu thì KHÔNG gửi và báo quản lý ô nào thiếu.
+
+BẤM FILE NÀO
+- gui_bu.bat     Gửi bù báo cáo hôm qua. Nơi đã nhận không bị gửi lại.
+- tat_lich.bat   Tắt lịch (không xóa).
+- bat_lich.bat   Bật lịch (cần có file DA_DUYET.txt). Đổi send_time xong phải bấm lại file này.
+
+XEM KẾT QUẢ
+- log\<ngày chạy>.log và trang_thai\<ngày báo cáo>.json
+  ok = đã gửi | loi = chưa gửi | khong_ro = không rõ, phải mở nhóm kiểm tra
+
+Xóa DA_DUYET.txt = script không gửi nữa.

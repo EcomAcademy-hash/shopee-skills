@@ -1,0 +1,12 @@
+# Khoá và dữ liệu riêng của từng shop: không bao giờ đưa lên đây
+lark.txt
+google.txt
+cloudflare.txt
+config.json
+.dev.vars
+ket-qua/
+__pycache__/
+*.pyc
+node_modules/
+.wrangler/
+.DS_Store
