@@ -1,5 +1,22 @@
 # Lịch sử phiên bản
 
+## v1.2.0 (26/12/2026)
+
+**Hai skill báo cáo**
+- Shopee hiện "-" ở ô huỷ/hoàn: trước đây cả ngày bị từ chối và không có báo cáo. Nay ghi tạm 0, báo cáo kèm dòng lưu ý, các hôm sau tự đọc lại (tối đa 7 ngày).
+
+**Cài đặt tự động hơn**
+- Hỏi shop có dùng Lark không trước tiên. Không dùng → Google Sheet + Telegram, không nhắc Lark nữa.
+- Cài tiếp ngay trong cuộc trò chuyện đang mở. Claude tự mở trang cần bấm, tự đọc tên shop và địa chỉ file.
+- Thêm bảng những quyền người dùng phải tự bấm. Ô "Trạng thái bot" hiện số bản.
+
+**Đã kiểm chứng:** quy tắc "-" chạy thật ở bản Lark của một shop từ 22/12; bản trong kho đã thử giả lập. **Chưa chạy thật:** Bot.gs 1.2.0 trên Google, lịch tự chạy bản Telegram.
+
+**Shop đang dùng cần làm**
+- Bản Telegram: nhắn Claude "cập nhật mã bot" (dán lại mã một lần, số liệu giữ nguyên).
+- Bản Lark: nhắn Claude "nâng cấp báo cáo Lark lên 1.2.0".
+- Ảnh, video, đăng video: không đổi.
+
 ## v1.1.0 (17/12/2026)
 
 **Ảnh, video, đăng video: làm online trên Google Sheet**

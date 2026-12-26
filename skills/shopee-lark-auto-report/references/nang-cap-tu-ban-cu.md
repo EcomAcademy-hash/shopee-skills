@@ -13,3 +13,6 @@
 
 Thứ tự: cập nhật config → chép script mới (giữ file cũ) → `todo`, `notify --dry-run`, `send --no-send` phải ra đúng như bản cũ → đổi prompt tác vụ (người dùng duyệt trên máy) → deploy bot → theo dõi 3 ngày rồi mới bỏ file cũ.
 Shop đang có bảng đơn hoàn thì KHÔNG cần `init`. Bot đang có phần riêng (vd công cụ MCP, quản lý công việc) thì ghép tay, đừng deploy đè.
+
+## Lên bản 1.2.0 (26/12/2026)
+Thay `shop_daily.py`, `lark_report.py` trong thư mục bot, rồi cập nhật nội dung tác vụ cập nhật số theo `task-templates.md` mục 1. `config.json`, `lark.txt` giữ nguyên.

@@ -10,7 +10,7 @@
    > Đọc https://github.com/EcomAcademy-hash/shopee-skills rồi giúp tôi chọn và cài skill phù hợp với shop.
 
 3. Claude giới thiệu từng skill, hỏi shop cần gì, rồi gửi lại file để bạn bấm lưu.
-4. Mở cuộc trò chuyện mới, nhắn câu bắt đầu ở bảng dưới. Claude dẫn từng bước.
+4. Claude cài đặt tiếp ngay tại đó. Bạn chỉ đăng nhập và bấm đồng ý khi được nhờ. Lần sau muốn dùng, nhắn câu bắt đầu ở bảng dưới.
 
 **Claude không đọc được link?** Bấm **Tải về** ở bảng dưới. Trong Claude mở **Plugins** → **Add** → **Upload plugin**, chọn file vừa tải (không cần giải nén).
 

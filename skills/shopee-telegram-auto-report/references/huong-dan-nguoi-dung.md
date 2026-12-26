@@ -4,6 +4,7 @@
 
 **Bot tự gửi**
 - <09:00> mỗi ngày: chỉ số hôm qua so với hôm trước, lũy kế tháng, biểu đồ 14 ngày.
+- Dòng ⚠️ "đang chờ Shopee cập nhật": số huỷ/hoàn ngày đó tạm tính là 0, bot tự sửa khi Shopee có số.
 - Sau lần đọc buổi sáng: tổng hợp đơn hoàn. Buổi trưa: chỉ nhắn khi có đơn sắp hết hạn hoặc quá hạn.
 
 **Cách hỏi**: nhắn riêng bot; trong nhóm gõ @<tên bot> rồi hỏi. Câu đầu có thể chờ tới 1 phút.

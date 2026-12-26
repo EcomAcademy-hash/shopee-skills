@@ -374,7 +374,16 @@ def pill(d, x, y, text, color, bg, f, right=False):
 KPI_KEYS = ["DS đơn đã phát sinh", "DS sau trừ hoàn huỷ", "Đơn sau trừ hoàn huỷ", "ROAS (DS Ads / Chi phí)"]
 
 
-def render(cfg, rows, meta, path, progress=None):
+def ghi_chu_huy_hoan(days, homnay):
+    """Ngày đang tính huỷ/hoàn = 0 (Shopee hiện "-") -> ghi chú trong báo cáo.
+    Chỉ xét các ngày gần nhất, khớp với số ngày shop_daily.py tự đọc lại."""
+    ds = [d for d, v in sorted(days.items()) if d >= homnay - dt.timedelta(days=8) and v["orders"]
+          and all(v[k] is not None for k in KEYS)
+          and v["net_orders"] == v["orders"] and v["net_revenue"] == v["revenue"]]
+    return f"Hủy/hoàn ngày {', '.join(f'{d:%d/%m}' for d in ds)} đang chờ Shopee cập nhật (số tạm tính)" if ds else ""
+
+
+def render(cfg, rows, meta, path, progress=None, note=""):
     """Một mẫu ảnh chung cho báo cáo ngày / tuần / tháng.
     meta: title, subtitle, prev_col, cur_col, prev_word ("hôm trước"/"tuần trước"/"tháng trước")."""
     by = {r[0]: r for r in rows}
@@ -382,7 +391,8 @@ def render(cfg, rows, meta, path, progress=None):
     secs = [("BÁN HÀNG", rows[:7]), ("QUẢNG CÁO", rows[7:])]
     table_h = 50 + sum(44 + len(r) * rh for _, r in secs)
     prog_h = 150 if progress else 0
-    H = 120 + 30 + 170 + 30 + (prog_h + 30 if progress else 0) + table_h + 70
+    note_h = 50 if note else 0
+    H = note_h + 120 + 30 + 170 + 30 + (prog_h + 30 if progress else 0) + table_h + 70
     img = Image.new("RGB", (W, H), "#F6F7F9")
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, 120], fill=NAVY)
@@ -390,7 +400,11 @@ def render(cfg, rows, meta, path, progress=None):
     d.text((pad, 72), meta["subtitle"], font=font(21), fill="#C9D3E6")
 
     n = len(KPI_KEYS)
-    cw, y0 = (W - 2 * pad - 20 * (n - 1)) // n, 150
+    cw, y0 = (W - 2 * pad - 20 * (n - 1)) // n, 150 + note_h
+    if note:
+        fs = next(z for z in (17, 15, 13, 11) if d.textlength("Lưu ý: " + note, font=font(z, True)) < W - 2 * pad - 32 or z == 11)
+        d.rounded_rectangle([pad, 138, W - pad, 178], radius=10, fill="#FFF4DB", outline="#F0C869")
+        d.text((pad + 16, 158), "Lưu ý: " + note, font=font(fs, True), fill="#8A5A00", anchor="lm")
     for i, k in enumerate(KPI_KEYS):
         _, kind, good, p, c = by[k]
         x = pad + i * (cw + 20)
@@ -451,13 +465,13 @@ def render(cfg, rows, meta, path, progress=None):
     return path
 
 
-def caption(cfg, rows, heading, progress=None):
+def caption(cfg, rows, heading, progress=None, note=""):
     by = {r[0]: r for r in rows}
     parts = []
     for k in KPI_KEYS:
         _, kind, good, p, c = by[k]
         parts.append(f"{k.replace(' (DS Ads / Chi phí)', '')}: {fmt(c, kind)} ({delta(c, p, kind, good)[0]})")
-    text = f"📊 {cfg['shop_name']} - {heading}\n" + "\n".join("• " + x for x in parts)
+    text = f"📊 {cfg['shop_name']} - {heading}\n" + (f"⚠️ {note}\n" if note else "") + "\n".join("• " + x for x in parts)
     if progress:
         t = progress["target"]
         text += (f"\n{progress['title']} (mục tiêu {fmt(t, 'money')}):"
@@ -639,8 +653,10 @@ def cmd_send(cfg, sec, h, a):
                 "prev_col": f"T{ps.month}" if full else rng(ps, pe), "cur_col": f"T{s.month}" if full else rng(s, e),
                 "prev_word": "tháng trước"}
         heading, fname = f"Báo cáo tháng {s:%m/%Y}" + ("" if full else f" (đến {e:%d/%m})"), f"bao_cao_thang_{s:%m%Y}.png"
-    out = render(cfg, rows, meta, os.path.join(a.out or HERE, fname), progress)
-    text = caption(cfg, rows, heading, progress)
+    lien_quan = {**load_days(h, sp, cfg, max(e.replace(day=1), cfg["_first_date"]), e), **prev_days, **cur_days}
+    note = ghi_chu_huy_hoan(lien_quan, dt.datetime.now(VN_TZ).date())
+    out = render(cfg, rows, meta, os.path.join(a.out or HERE, fname), progress, note)
+    text = caption(cfg, rows, heading, progress, note)
     print(f"[OK] Đã tạo ảnh {out}")
     print(text)
     if a.no_send:

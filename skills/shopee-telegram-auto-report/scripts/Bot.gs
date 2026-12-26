@@ -19,6 +19,7 @@ function batBot() {
   P_().setProperty('TG_TOKEN', m[0]); P_().deleteProperty('TG_OFF'); caiDat();
   ui.alert(cai_(8) + (quanLy_().length ? '' : '\n\nViệc cuối: mở tab CÀI ĐẶT, bấm "Link cho quản lý", rồi bấm START trong Telegram.'));
 }
+const PHIEN_BAN = '1.2.0';                                       // hiện ở ô Trạng thái bot để biết file đang chạy mã nào
 const TAB = { cai: 'CÀI ĐẶT', so: 'Dữ liệu thô', nhap: 'NHẬP (Claude)', tom: 'Tóm tắt đơn hoàn', don: 'Đơn hoàn', khach: 'Khách hoàn nhiều', mau: 'Mẫu khiếu nại' };
 const SO_HEAD = ['Ngày', 'Doanh số', 'DS sau trừ hoàn huỷ', 'Đơn hàng', 'Đơn sau trừ hoàn huỷ', 'Tỷ lệ chuyển đổi (%)', 'Lượt truy cập', 'Lượt nhấp', 'Doanh số Ads', 'Chi phí Ads', 'Lượt xem ads', 'Lượt click ads'];
 const CAI = [ // ô B của tab CÀI ĐẶT; hàng = vị trí + 2
@@ -81,7 +82,7 @@ function caiDat() {
   ghiCai_(7, 'https://t.me/' + me.result.username + '?start=' + p.getProperty('MA_MOI'));
   ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('nhip').timeBased().everyMinutes(1).create();
-  ghiCai_(8, '✅ Đang chạy từ ' + luc_());
+  ghiCai_(8, '✅ Đang chạy từ ' + luc_() + ' (bản ' + PHIEN_BAN + ')');
 }
 /** Nghi lộ link mời: chạy hàm này để đổi link (người đã vào vẫn dùng được). */
 function doiLinkMoi() { P_().deleteProperty('MA_MOI'); caiDat(); }
@@ -250,6 +251,8 @@ function noiDungNgay_(rows, t) {
   const cur = rows.get(t), prev = rows.get(t - DAY), d2 = (r) => r && Object.assign({}, r, { roas: r.ads_cost ? r.ads_revenue / r.ads_cost : null, ctr: r.ads_views ? r.ads_clicks / r.ads_views * 100 : null });
   const A = d2(cur), B = d2(prev) || {};
   const L = [`📊 ${shop_()} - Báo cáo ngày ${dmy(t)}`, prev ? `so sánh với ${dmy(t - DAY, false)}` : '(chưa có số hôm trước để so sánh)'];
+  const tam = Object.keys(cho_()).map(Number).filter((x) => x === t || x === t - DAY || (x < t && new Date(x).getUTCMonth() === new Date(t).getUTCMonth())).sort((a, b) => a - b);
+  if (tam.length) L.push(`⚠️ Hủy/hoàn ngày ${tam.map((x) => dmy(x, false)).join(', ')} đang chờ Shopee cập nhật (số tạm tính)`);
   [...METRICS.map(([k, n, , kind, g]) => [k, BC_TEN[k] || n, kind, g]), ['roas', 'ROAS', 'ratio', 1], ['ctr', 'CTR Ads', 'pct', 1]].forEach(([k, n, kind, g]) => L.push(`• ${n}: ${fmt(A[k], kind)}${delta(A[k], B[k], kind, g)}`));
   const mt = num_(cai_(3)), d = new Date(t), dau = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
   let a = 0, b = 0, co = 0; for (let x = dau; x <= t; x += DAY) { const r = rows.get(x); if (r) { a += r.revenue || 0; b += r.net_revenue || 0; co++; } }
@@ -297,13 +300,21 @@ function soShopee_(x) {                                            // [giá tr�
   if (!s || !isFinite(n)) throw new Error('không đọc được số "' + x + '"'); return [n, tron];
 }
 function boDau_(s) { const d = `TK:${cai_(1)}|`; s = s.trim(); if (!cai_(1) || !s.startsWith(d)) throw new Error('SAI SHOP hoặc chưa tải xong: ' + s.slice(0, 80)); return s.slice(d.length); }
+// Shopee hiện "-" ở ô huỷ/hoàn (chưa có số): ghi tạm 0, nhớ ngày đó, mỗi hôm sau đọc lại (tối đa 7 ngày).
+const HUY_HOAN = ['cancel_orders', 'cancel_rev', 'refund_orders', 'refund_rev'];
+/** {ngày (ms): hôm đã đọc gần nhất} của các ngày đang chờ số huỷ/hoàn. */
+function cho_() {
+  const a = JSON.parse(P_().getProperty('CHO_HH') || '{}'), hom = ngay_(dmy(now_().getTime()));
+  return Object.fromEntries(Object.entries(a).filter(([t]) => +t >= hom - 8 * DAY));
+}
+function datCho_(t, cho) { const a = cho_(); if (cho) a[t] = dmy(now_().getTime()); else delete a[t]; P_().setProperty('CHO_HH', JSON.stringify(a)); }
 function docShop_(raw) {
   const s = boDau_(raw), m = s.match(/(\d\d)-(\d\d)-(\d{4})/); if (!m) throw new Error('không thấy ngày: ' + s.slice(0, 80));
   if (!s.includes('Đơn hàng đã đặt')) throw new Error('trang Tổng quan chưa ở chế độ "Đơn hàng đã đặt"');
-  const p = s.split('|').map((x) => x.trim()), g = {};
-  p.slice(0, -1).forEach((x, i) => { const k = SO_TRUONG[x]; if (!k || k in g) return; const v = p.slice(i + 1, i + 3).find((y) => /^₫?[\d.,]+%?$/.test(y)); if (v === undefined) throw new Error(`không đọc được số của "${x}"`); g[k] = soShopee_(v)[0]; });
+  const p = s.split('|').map((x) => x.trim()), g = {}, cho = [];
+  p.slice(0, -1).forEach((x, i) => { const k = SO_TRUONG[x]; if (!k || k in g) return; if (HUY_HOAN.includes(k) && p[i + 1] === '-') { g[k] = 0; cho.push(x); return; } const v = p.slice(i + 1, i + 3).find((y) => /^₫?[\d.,]+%?$/.test(y)); if (v === undefined) throw new Error(`không đọc được số của "${x}"`); g[k] = soShopee_(v)[0]; });
   const th = Object.keys(SO_TRUONG).filter((k) => !(SO_TRUONG[k] in g)); if (th.length) throw new Error('thiếu: ' + th.join(', '));
-  return [Date.UTC(+m[3], +m[2] - 1, +m[1]), g];
+  return [Date.UTC(+m[3], +m[2] - 1, +m[1]), g, cho];
 }
 function docAds_(raw, t) {
   const p = boDau_(raw).split('|').map((x) => x.trim()); if (p.length !== 5 || !p[0].startsWith(dmy(t, false))) throw new Error('chuỗi quảng cáo không đúng ngày ' + dmy(t, false) + ': ' + p.join('|').slice(0, 60));
@@ -325,25 +336,31 @@ function soMoi_() {
     v.forEach(([sh, ad]) => {
       let t = null;
       try {
-        let g, q; [t, g] = docShop_(String(sh)); if (t >= hom) throw new Error('ngày này chưa kết thúc'); const r = hangNgay_(s, t);
+        let g, q, cho; [t, g, cho] = docShop_(String(sh)); if (t >= hom) throw new Error('ngày này chưa kết thúc'); const r = hangNgay_(s, t);
         try { q = docAds_(String(ad), t); } catch (e) {            // không đọc được Ads nhưng 4 ô Ads đã gõ tay: giữ nguyên số gõ tay
           const c = s.getRange(r, 9, 1, 4).getValues()[0].map(num_); if (c.some((x) => x === null)) throw e; q = { ads_revenue: c[0], ads_cost: c[1], ads_views: c[2], ads_clicks: c[3] };
         }
         const nr = g.revenue - g.cancel_rev - g.refund_rev, no = g.orders - g.cancel_orders - g.refund_orders; if (nr < 0 || no < 0) throw new Error('số sau hoàn huỷ bị âm');
+        if (cho.length) {                                          // còn "-": không đè lên hàng đã có số huỷ/hoàn thật
+          const c = s.getRange(r, 2, 1, 11).getValues()[0].map(num_);
+          if (c.every((x) => x !== null) && (c[1] < nr || c[3] < no)) { datCho_(t, true); kq.push(`OK ${dmy(t)} (CHỜ CẬP NHẬT: Shopee vẫn hiện "-" ở huỷ/hoàn, giữ nguyên số đang có)`); return; }
+        }
         const hang = [g.revenue, nr, g.orders, no, g.cr, g.visits, g.clicks, q.ads_revenue, q.ads_cost, q.ads_views, q.ads_clicks];
         s.getRange(r, 2, 1, 11).setValues([hang]); SpreadsheetApp.flush();
         const lai = s.getRange(r, 1, 1, 12).getValues()[0]; if (ngay_(s.getRange(r, 1).getDisplayValue()) !== t || hang.some((x, i) => num_(lai[i + 1]) !== x)) throw new Error('đọc lại không khớp');
-        kq.push(`OK ${dmy(t)}` + (q.tron ? ' (lượt xem/click ads là số Shopee làm tròn)' : '') + (g.orders && !(g.clicks && Math.abs(g.orders / g.clicks * 100 - g.cr) <= 0.05) ? ' (tỷ lệ chuyển đổi lệch đơn/lượt nhấp, nên xem lại)' : ''));
+        datCho_(t, cho.length > 0);
+        kq.push(`OK ${dmy(t)}` + (cho.length ? ' (CHỜ CẬP NHẬT: Shopee hiện "-" ở huỷ/hoàn, ghi tạm 0, hôm sau đọc lại)' : '') + (q.tron ? ' (lượt xem/click ads là số Shopee làm tròn)' : '') + (g.orders && !(g.clicks && Math.abs(g.orders / g.clicks * 100 - g.cr) <= 0.05) ? ' (tỷ lệ chuyển đổi lệch đơn/lượt nhấp, nên xem lại)' : ''));
       } catch (e) { kq.push(`LỖI ${t === null ? '' : dmy(t)}: ${e.message}. KHÔNG ghi.`); }
     });
     ghiNhap_(6, `${luc_()}\n` + kq.join('\n'));
   }
   const k = h + cai_(1) + cai_(4); if (v.length || P_().getProperty('NGAY_DS') !== k) { P_().setProperty('NGAY_DS', k); ngayCanDien_(); }
 }
-/** Danh sách ngày còn thiếu (mới nhất trước, tối đa 10) kèm mốc giờ cho đường dẫn trang Quảng cáo. */
+/** Danh sách ngày còn thiếu rồi tới ngày chờ số huỷ/hoàn chưa đọc lại hôm nay (mới nhất trước, tối đa 10) kèm mốc giờ cho đường dẫn trang Quảng cáo. */
 function ngayCanDien_() {
   const hom = ngay_(dmy(now_().getTime())), dau = ngay_(cai_(4)), rows = docSo(), ds = [];
   if (dau !== null) for (let t = hom - DAY; t >= Math.max(dau, hom - 62 * DAY) && ds.length < 10; t -= DAY) if (thieu_(rows.get(t)).length) ds.push(`${dmy(t)}|${t / 1000 - 7 * 3600}`);
+  const h = dmy(hom); Object.entries(cho_()).map(([t, l]) => [+t, l]).sort((a, b) => b[0] - a[0]).forEach(([t, l]) => { const k = `${dmy(t)}|${t / 1000 - 7 * 3600}`; if (dau !== null && l !== h && t < hom && ds.length < 10 && !ds.includes(k)) ds.push(k); });
   ghiNhap_(5, dau === null ? 'CHƯA ĐIỀN "Ngày bắt đầu ghi số" trong CÀI ĐẶT' : ds.join(', ') || 'ĐỦ SỐ');
 }
 

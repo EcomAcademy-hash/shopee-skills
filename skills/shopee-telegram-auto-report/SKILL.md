@@ -1,6 +1,6 @@
 ---
 name: "shopee-telegram-auto-report"
-description: Báo cáo Shopee tự động bằng Google Sheet và bot Telegram, không cài script lên máy. Có báo cáo chỉ số ngày, theo dõi đơn hoàn và nhắc đơn sắp hết hạn, hỏi đáp chỉ số và đơn hoàn. Dùng cho shop làm việc trên Google Sheet, hoặc không có quyền quản trị Lark. Dùng khi nói "cài báo cáo tự động", "setup báo cáo Shopee", "bot Telegram", "theo dõi đơn hoàn", "cập nhật số hôm qua" với file Google Sheet, hoặc khi bàn giao, thêm shop, sửa hệ thống này. Shop dùng bot Lark thì dùng shopee-lark-auto-report.
+description: Báo cáo Shopee tự động bằng Google Sheet và bot Telegram, không cài script lên máy. Có báo cáo chỉ số ngày, theo dõi đơn hoàn và nhắc đơn sắp hết hạn, hỏi đáp chỉ số và đơn hoàn. Đây là lựa chọn mặc định cho shop mới, không cần Lark. Dùng khi nói "cài báo cáo tự động", "setup báo cáo Shopee", "bot Telegram", "theo dõi đơn hoàn", "cập nhật số hôm qua" với file Google Sheet, hoặc khi bàn giao, thêm shop, sửa hệ thống này. Shop dùng bot Lark thì dùng shopee-lark-auto-report.
 ---
 
 # Báo cáo Shopee tự động: Google Sheet + bot Telegram
@@ -9,7 +9,8 @@ Brand chỉ cần cài app Claude, thêm skill này và nói "cài báo cáo t�
 
 ## Mở đầu
 1. Đang chạy sẵn rồi → làm đúng việc người dùng nhờ, không cài lại.
-2. Chưa cài → đọc `references/bat-dau-nhanh.md` và nói chuyện theo đúng cách ở đó. Người dùng đưa link Lark, hoặc nói muốn bot nhắn trong Lark → giải thích một câu: bản Lark là skill `shopee-lark-auto-report`, cần quyền quản trị Lark và chạy script trên máy. Để họ chọn.
+2. Chưa cài → đọc `references/bat-dau-nhanh.md` và nói chuyện theo đúng cách ở đó. Câu đầu tiên luôn là hỏi shop có dùng Lark không. **Không dùng Lark thì từ đó không nhắc tới Lark nữa.** Có dùng Lark và có quyền quản trị → chuyển sang skill `shopee-lark-auto-report`.
+3. **Tự động tối đa:** việc nào Claude làm được thì làm luôn, không hỏi. Người dùng chỉ làm các việc trong bảng "Người dùng phải tự bấm" của `bat-dau-nhanh.md`.
 
 ## Hệ thống chạy ở đâu
 | Phần | Chạy ở | Cần máy tính mở? |

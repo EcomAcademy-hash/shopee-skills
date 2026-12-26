@@ -14,7 +14,7 @@ Người dùng là nhân viên shop. Họ chỉ **dán link, bấm nút, đăng 
 | Trả lời | Làm gì |
 |---|---|
 | Có dùng Lark **và** có quyền quản trị | Cài tiếp bằng skill này |
-| Không có một trong hai | Dùng skill `shopee-telegram-auto-report`: số liệu ở Google Sheet, bot Telegram nhắn |
+| Không có một trong hai | Chuyển sang skill `shopee-telegram-auto-report` và làm tiếp luôn: số liệu ở Google Sheet, bot Telegram nhắn |
 | Không chắc | Nhờ mở `admin.larksuite.com`: vào được trang quản trị = có quyền; bị chặn = không. Vẫn không rõ → skill Telegram |
 
 Chỉ cài một trong hai cho một shop, không cài cả hai.

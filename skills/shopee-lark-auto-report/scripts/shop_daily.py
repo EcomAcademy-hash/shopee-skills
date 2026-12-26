@@ -97,6 +97,17 @@ def steps_for(day):
     ]
 
 
+# Shopee hiện "-" ở ô huỷ/hoàn (chưa có số) -> ghi tạm 0, các hôm sau đọc lại để cập nhật.
+HUY_HOAN = ("cancel_orders", "cancel_rev", "refund_orders", "refund_rev")
+SO_NGAY_KIEM_LAI = 7
+
+
+def cho_cap_nhat(days, y):
+    """Ngày đã đủ số nhưng số sau hoàn huỷ = số gốc (đang tính huỷ/hoàn = 0) -> cần đọc lại Shopee."""
+    return [d for d, v in sorted(days.items()) if d < y and all(v[k] is not None for k in L.KEYS) and v["orders"]
+            and v["net_orders"] == v["orders"] and v["net_revenue"] == v["revenue"]]
+
+
 def cmd_todo(a):
     cfg, h, sp = ctx()
     y = yesterday()
@@ -109,6 +120,10 @@ def cmd_todo(a):
         manual_ads = all(v[k] is not None for k in ("ads_revenue", "ads_cost", "ads_views", "ads_clicks"))
         out["days"].append({"date": f"{d:%d/%m/%Y}", "row": L.row_of(cfg, d),
                             "ads_already_in_sheet": manual_ads, "steps": steps_for(d)})
+    dau = max(y - dt.timedelta(days=SO_NGAY_KIEM_LAI), cfg["_first_date"])
+    for d in cho_cap_nhat(L.load_days(h, sp, cfg, dau, y), y):  # chỉ đọc trang shop, giữ số Ads trong sheet
+        out["days"].append({"date": f"{d:%d/%m/%Y}", "row": L.row_of(cfg, d), "kiem_lai": True,
+                            "ads_already_in_sheet": True, "steps": steps_for(d)[:2]})
     if a.date:  # chỉ in bước cho 1 ngày (để chạy lại)
         d = L.parse_day(a.date)
         out = {"yesterday": f"{y:%d/%m/%Y}", "days": [{"date": f"{d:%d/%m/%Y}", "row": L.row_of(cfg, d), "steps": steps_for(d)}]}
@@ -139,9 +154,13 @@ def parse_shop(s, day):
     if "Đơn hàng đã đặt" not in s:
         raise ValueError("chuỗi shop không ở chế độ 'Đơn hàng đã đặt'")
     parts = [p.strip() for p in s.split("|")]
-    got = {}
+    got, cho = {}, []
     for i, p in enumerate(parts[:-1]):
         if p in SHOP_FIELDS and SHOP_FIELDS[p] not in got:
+            if SHOP_FIELDS[p] in HUY_HOAN and parts[i + 1] == "-":
+                got[SHOP_FIELDS[p]] = 0
+                cho.append(p)
+                continue
             val = next((x for x in parts[i + 1:i + 3] if re.fullmatch(r"₫?[\d.,]+%?", x)), None)
             if val is None:
                 raise ValueError(f"không đọc được số của '{p}'")
@@ -149,6 +168,7 @@ def parse_shop(s, day):
     miss = [k for k, v in SHOP_FIELDS.items() if v not in got]
     if miss:
         raise ValueError("chuỗi shop thiếu: " + ", ".join(miss))
+    got["cho"] = cho
     return got
 
 
@@ -191,6 +211,16 @@ def cmd_save(a):
         warn.append("có đơn nhưng lượt nhấp = 0")
     elif data["orders"] and abs(data["orders"] / data["clicks"] * 100 - data["cr"]) > 0.05:
         warn.append(f"CR trang {data['cr']}% ≠ đơn/lượt nhấp {data['orders'] / data['clicks'] * 100:.2f}%")
+    if sh["cho"] and not a.dry_run:  # đang "-": không đè lên hàng đã đủ số
+        cfg, h, sp = ctx()
+        cu = L.load_days(h, sp, cfg, day, day)[day]
+        if all(cu[k] is not None for k in L.KEYS):
+            print(f"[OK] [CHỜ CẬP NHẬT] {day:%d/%m}: Shopee vẫn hiện '-' ở huỷ/hoàn, giữ nguyên hàng trong sheet.")
+            return
+    if sh["cho"]:
+        warn.append(f"[CHỜ CẬP NHẬT] {day:%d/%m}: Shopee hiện '-' ở {', '.join(sh['cho'])} -> ghi tạm 0, hôm sau đọc lại")
+        if len(sh["cho"]) < 4:
+            warn.append("chỉ một phần ô huỷ/hoàn là '-': ngày này có thể không tự đọc lại, báo quản lý")
     if a.dry_run:  # kiểm thử: so với số đang có trong sheet, không ghi
         cfg, h, sp = ctx()
         cur = L.load_days(h, sp, cfg, day, day)[day]

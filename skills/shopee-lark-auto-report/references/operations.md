@@ -6,6 +6,7 @@ Chỉ tin **nội dung thông báo** (push trên app Claude điện thoại / em
 | Tác vụ | Thông báo | Ý nghĩa / việc cần làm |
 |---|---|---|
 | Cập nhật số (08:20) | "…: đã ghi <ngày>" + số liệu | Đạt. Kiểm dòng [LÀM TRÒN]/[CẢNH BÁO] nếu có |
+| Cập nhật số | "[CHỜ CẬP NHẬT] … ghi tạm 0" | Đạt. Shopee chưa có số huỷ/hoàn, các hôm sau tự đọc lại |
 | Cập nhật số | "…: THIẾU <ngày> – báo cáo 9:00 sẽ không gửi" | Số chưa ghi được → điền tay hoặc nhắn Claude chạy lại trước 9:00 |
 | Cập nhật số / Đơn hoàn | "không kết nối được máy" | Mục 3a |
 | Cập nhật số / Đơn hoàn | "Edge chưa mở" | Mục 3b |

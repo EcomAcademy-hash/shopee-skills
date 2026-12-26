@@ -1,6 +1,6 @@
 ---
 name: "shopee-lark-auto-report"
-description: Báo cáo Shopee tự động bằng Lark Sheet và bot Lark cho một gian hàng, chạy script trên máy của shop. Có báo cáo chỉ số ngày/tuần/tháng dạng ảnh, theo dõi đơn hoàn và nhắc đơn sắp hết hạn, hỏi đáp chỉ số và đơn hoàn. Cần quyền quản trị Lark. Claude đọc số trên Kênh Người bán qua Claude in Chrome. Dùng khi nói "cài báo cáo Lark", "setup báo cáo Shopee", "bot Lark", "theo dõi đơn hoàn", "cập nhật số hôm qua" với shop dùng Lark, hoặc khi bàn giao, thêm shop, kiểm thử, sửa hệ thống này. Shop dùng Google Sheet, Telegram thì dùng shopee-telegram-auto-report.
+description: Báo cáo Shopee tự động bằng Lark Sheet và bot Lark cho một gian hàng, chạy script trên máy của shop. Có báo cáo chỉ số ngày/tuần/tháng dạng ảnh, theo dõi đơn hoàn và nhắc đơn sắp hết hạn, hỏi đáp chỉ số và đơn hoàn. Cần quyền quản trị Lark. Claude đọc số trên Kênh Người bán qua Claude in Chrome. Dùng khi nói "cài báo cáo Lark", "bot Lark", "theo dõi đơn hoàn", "cập nhật số hôm qua" với shop dùng Lark, hoặc khi bàn giao, thêm shop, kiểm thử, sửa hệ thống này. Shop dùng Google Sheet, Telegram thì dùng shopee-telegram-auto-report.
 ---
 
 # Báo cáo vận hành Shopee tự động trên Lark
@@ -10,7 +10,7 @@ Mục tiêu bàn giao: brand chỉ cần cài app Claude, thêm skill này và n
 ## Bước 0 – Kiểm điều kiện (luôn làm trước)
 Đọc `references/bat-dau-nhanh.md` và nói chuyện theo đúng cách ở đó. Câu hỏi đầu tiên: **shop có làm việc trên Lark và có quyền quản trị Lark không?**
 - **Có cả hai** → làm tiếp.
-- **Không, hoặc không chắc** → dừng, giới thiệu skill `shopee-telegram-auto-report` (Google Sheet + bot Telegram, 5 bước, không cần quản trị, không chạy script trên máy). Người dùng chưa có skill đó → gửi link https://github.com/EcomAcademy-hash/shopee-skills.
+- **Không, hoặc không chắc** → không cài skill này. Chuyển sang skill `shopee-telegram-auto-report` (Google Sheet + bot Telegram) và làm tiếp luôn trong cuộc trò chuyện, không bắt hỏi lại từ đầu. Chưa có skill đó → tải kho https://github.com/EcomAcademy-hash/shopee-skills về môi trường làm việc, đọc `skills/shopee-telegram-auto-report/SKILL.md` rồi làm theo. Không tải được mới gửi link cho người dùng.
 - Đang chạy sẵn → không hỏi lại, làm đúng việc người dùng nhờ.
 
 Phải đủ ba việc mới được bàn giao: (1) báo cáo chỉ số ngày, (2) theo dõi đơn hoàn, (3) hỏi đáp chỉ số và đơn hoàn.
@@ -118,8 +118,9 @@ Từ link: `wiki_token` = phần sau `/wiki/` trước `?`; `sheet_id` = giá tr
 
 `gui-bao-cao/gui_bao_cao.py --thu [--date d] | --canh-bao-thu | --tu-dong | --bu`
 
-## Mức độ đã kiểm chứng (16/12/2026)
+## Mức độ đã kiểm chứng (26/12/2026)
 - **Đã chạy thật hằng ngày ở shop đầu tiên:** đọc Shopee + ghi sheet, ảnh ngày/tuần/tháng, gửi nhóm Lark/webhook/Telegram, bot hỏi đáp, đọc đơn hoàn 2 lần/ngày.
 - **Đã thử giả lập với bản tổng quát này:** gửi báo cáo 25/25 tình huống (mất mạng, gửi dở, thiếu số, đổi giờ…); tạo bảng đơn hoàn → ghi → nhắn nhóm; bot trả lời đơn hoàn. Kết quả trùng khớp bản đang chạy thật trên cùng dữ liệu.
 - **17/12/2026, sửa bot Lark:** tỷ lệ chuyển đổi khi hỏi nhiều ngày nay tính đơn / lượt nhấp như Shopee (trước đó chia cho lượt truy cập nên cao hơn thật). Shop đã cài bot trước ngày này phải deploy lại `lark-qa-bot`.
+- **26/12/2026, bản 1.2.0:** Shopee hiện "-" ở huỷ/hoàn → ghi tạm 0, báo cáo có dòng lưu ý, tự đọc lại tối đa 7 ngày. Lấy từ bản đang chạy thật từ 22/12; bản tổng quát này đã thử giả lập.
 - **Chưa chạy thật, phải kiểm kỹ ở lần setup đầu:** `don_hoan.py init` trên Lark thật; `lich.ps1` và các file `.bat` bản tổng quát trên Windows; phần B bằng Task Scheduler chưa có lần gửi tự động nào được xác nhận.
